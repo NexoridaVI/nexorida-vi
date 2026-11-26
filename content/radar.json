@@ -1,0 +1,85 @@
+{
+  "estado": {
+    "titulo": "Sin fecha oficial",
+    "resumen": "Rockstar no ha anunciado GTA VI para PC. El juego salió el 19 de noviembre de 2026 solo en PS5 y Xbox Series X|S. El único plazo que circula es un informe de GamesBeat que apunta al primer trimestre de 2027, sin confirmación oficial.",
+    "revisado": "2026-11-27"
+  },
+  "lanzamiento_consolas": "2026-11-19",
+  "items": [
+    {
+      "tipo": "confirmado",
+      "fecha": "2026-11-20",
+      "titulo": "GTA VI no está disponible en PC",
+      "texto": "De forma nativa solo se puede jugar en PS5 y Xbox Series X|S. En Xbox One se puede jugar por la nube (Cloud Gaming).",
+      "fuente": {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"}
+    },
+    {
+      "tipo": "confirmado",
+      "fecha": "2026-11-20",
+      "titulo": "Rockstar no ha anunciado la versión de PC",
+      "texto": "No hay anuncio, fecha, ficha en tiendas de PC ni requisitos oficiales.",
+      "fuente": {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"}
+    },
+    {
+      "tipo": "rumor",
+      "fecha": "2026-10-14",
+      "titulo": "GamesBeat: PC en el primer trimestre de 2027",
+      "texto": "Según GamesBeat, que cita a cuatro fuentes anónimas del sector, Rockstar apunta a lanzar en PC entre enero y finales de marzo de 2027. Rockstar no lo ha confirmado.",
+      "fuente": {"nombre": "Notebookcheck (sobre el informe de GamesBeat)", "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"}
+    },
+    {
+      "tipo": "contexto",
+      "fecha": "2026-11-20",
+      "titulo": "Take-Two: primero consolas",
+      "texto": "Strauss Zelnick, director de Take-Two, ha explicado que los juegos llegan antes a consola porque ahí está el «público principal» de GTA. Un exproductor de Rockstar, John Ricchio, dijo que la política del estudio es centrarse primero en consolas y hacer la versión de PC después.",
+      "fuente": {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"}
+    },
+    {
+      "tipo": "opinion",
+      "titulo": "¿Adelantar el PC por los ports no oficiales?",
+      "texto": "Un exresponsable técnico de GTA sugiere que Rockstar podría adelantar la versión de PC para frenar los ports no oficiales. Es una opinión, no un dato.",
+      "fuente": {"nombre": "GamesRadar+", "url": "https://www.gamesradar.com/games/grand-theft-auto/rockstar-could-release-gta-6-on-pc-sooner-to-head-off-ai-ports-former-grand-theft-auto-lead-suggests-i-think-i-would-be-concerned/"}
+    },
+    {
+      "tipo": "falso",
+      "fecha": "2026-11-26",
+      "titulo": "«Descarga GTA VI para PC»",
+      "texto": "No existe ninguna versión oficial para PC. Los «instaladores», «cracks» y webs de «GTA 6 PC Version» son estafas o malware.",
+      "fuente": {"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/"}
+    },
+    {
+      "tipo": "falso",
+      "fecha": "2026-11-26",
+      "titulo": "«Requisitos oficiales de GTA VI para PC»",
+      "texto": "Rockstar no ha publicado requisitos. Cualquier tabla que circule es una estimación.",
+      "fuente": {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"}
+    }
+  ],
+  "precedentes": [
+    {"juego": "GTA IV", "consola": "2008-04-29", "pc": "2008-12-02"},
+    {"juego": "Red Dead Redemption 2", "consola": "2018-10-26", "pc": "2019-11-05"},
+    {"juego": "GTA V", "consola": "2013-09-17", "pc": "2015-04-14"}
+  ],
+  "faq": [
+    {
+      "p": "¿Cuándo sale GTA VI en PC?",
+      "r": "No hay fecha oficial. Rockstar no ha anunciado la versión de PC. Un informe de GamesBeat, con fuentes anónimas, habla del primer trimestre de 2027, pero no está confirmado."
+    },
+    {
+      "p": "¿Se puede jugar GTA VI en PC ahora mismo?",
+      "r": "De forma oficial, no. Existen proyectos de la comunidad que intentan ejecutar en PC una versión filtrada de Xbox, pero no son oficiales, están en desarrollo y Take-Two está retirando repositorios. NEXORIA VI informa sobre ellos, pero no enlaza ni distribuye nada."
+    },
+    {
+      "p": "¿Hay requisitos oficiales de GTA VI para PC?",
+      "r": "No. Rockstar no ha publicado requisitos mínimos ni recomendados. Las tablas que circulan son estimaciones."
+    },
+    {
+      "p": "¿Es seguro descargar GTA VI para PC?",
+      "r": "No hay nada oficial que descargar. Cualquier «instalador», «crack» o «versión PC» es, casi con seguridad, una estafa o malware."
+    },
+    {
+      "p": "¿Cuánto tardó Rockstar en sacar sus otros juegos en PC?",
+      "r": "GTA IV llegó a PC unos 7 meses después que a consola, Red Dead Redemption 2 un año después y GTA V unos 19 meses después."
+    }
+  ]
+}

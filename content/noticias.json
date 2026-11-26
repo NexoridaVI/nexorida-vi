@@ -1,0 +1,83 @@
+[
+  {
+    "slug": "multijugador-gta-vi-pc-build-privada",
+    "fecha": "2026-11-26T22:42:00Z",
+    "etiqueta": "Ports",
+    "titulo": "El multijugador de GTA VI ya funciona en PC en una build privada",
+    "entradilla": "Un grupo ha mostrado jugadores, coches y chat de voz por proximidad a 25-30 fps estables. PortWatch VI ha verificado que el vídeo es real.",
+    "cuerpo": [
+      "Hasta ahora, todas las builds que sigue PortWatch VI eran de un solo jugador. El jueves por la noche, el grupo de TeK publicó un vídeo con varios personajes y vehículos a la vez en el mundo abierto y chat de voz por proximidad: oyes a los jugadores que tienes cerca.",
+      "Según PortWatch VI, el vídeo es real y la build va a unos 25-30 fotogramas por segundo estables. Es una bifurcación privada de la build de CGBJ, que se basa en VIctory y XCL y ronda los 25 fps en el modo de un jugador.",
+      "El propio grupo dice que acaba de empezar con el multijugador. Es una build privada: no hay código público ni nada que descargar, y NEXORIA VI no enlaza el vídeo."
+    ],
+    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-26-multiplayer-running.html"}]
+  },
+  {
+    "slug": "belobug-lidera-portwatch-91",
+    "fecha": "2026-11-26T20:00:00Z",
+    "etiqueta": "Ports",
+    "titulo": "Belobug lidera la clasificación de PortWatch con un 91,3 %",
+    "entradilla": "La build para gráficas AMD que PortWatch ya veía «muy por delante» el día 25 encabeza la clasificación pública, verificada y a 22 fps.",
+    "cuerpo": [
+      "El 25 de noviembre, PortWatch VI contó que la build de Belobug mostraba el mundo abierto de GTA VI con luz, texturas, gente, vehículos, vegetación, agua y cielo, muy cerca del juego de consola aunque a unos 3 fps. Ese día entró directamente en primer lugar con un 77,4 %.",
+      "Un día después, el 26 de noviembre, Belobug figura primera en la clasificación pública con un 91,3 %, unos 22 fps y verificación de PortWatch. Está pensada para gráficas AMD Radeon.",
+      "Recuerda que el porcentaje de PortWatch mide lo cerca que está un proyecto de jugar GTA VI entero en PC, no qué parte del juego funciona. La clasificación cambia casi a diario: la tienes actualizada en la página de ports."
+    ],
+    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-25-belobug-way-ahead.html"}]
+  },
+  {
+    "slug": "take-two-dmca-leonida-3007-forks",
+    "fecha": "2026-11-24T18:00:00Z",
+    "etiqueta": "DMCA",
+    "titulo": "Take-Two tumba Leonida y 3.007 copias con su primer DMCA contra un port de GTA VI",
+    "entradilla": "GitHub aplicó el aviso a toda la red de bifurcaciones del proyecto, no solo al repositorio original.",
+    "cuerpo": [
+      "Take-Two ha presentado su primer aviso DMCA contra un port de GTA VI. El aviso, publicado en el registro público de GitHub, apunta al repositorio Leonida.",
+      "Como la red de copias (forks) superaba las 100 y Take-Two afirmó que todas infringen igual que el original, GitHub lo aplicó a toda la red: 3.007 repositorios. Las copias que habían sobrevivido al cierre del proyecto el día anterior ahora muestran la página de «no disponible».",
+      "Según PortWatch VI, Take-Two considera Leonida una obra derivada de GTA VI que incumple la prohibición de ingeniería inversa de los términos de Rockstar."
+    ],
+    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-24-take-two-dmca-leonida-forks.html"}]
+  },
+  {
+    "slug": "que-significa-porcentaje-portwatch",
+    "fecha": "2026-11-24T12:00:00Z",
+    "etiqueta": "Explicado",
+    "titulo": "Qué significa el porcentaje de PortWatch: «jugable» es solo la mitad",
+    "entradilla": "PortWatch VI cambió su escala: llegar a controlar un personaje vale el 50 %. La otra mitad depende de la historia, los gráficos, los fps y la estabilidad.",
+    "cuerpo": [
+      "La primera mitad es una escalera. El trabajo previo llena hasta el 10 %. Después vienen que el ejecutable arranque (10 %), los primeros fotogramas (20 %), el menú principal (30 %), entrar en el mundo (40 %) y que sea jugable (50 %), es decir, que puedas controlar a un personaje.",
+      "La segunda mitad suma cuatro apartados a la vez: cuánto de la historia se puede jugar (35 %), lo bien que se ve (25 %), el rendimiento, donde 30 fps es el máximo (20 %), y lo poco que se cuelga (20 %).",
+      "Por eso un proyecto con un 60 % no tiene «el 60 % del juego funcionando»: significa que es jugable y que va mejorando en esos cuatro apartados. En NEXORIA VI usamos exactamente la misma fórmula para que los números coincidan."
+    ],
+    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-24-new-progress-scale.html"}]
+  },
+  {
+    "slug": "estafas-gta-vi-pc-instaladores-falsos",
+    "fecha": "2026-11-26T12:00:00Z",
+    "etiqueta": "Seguridad",
+    "titulo": "Cuidado con los «instaladores» de GTA VI para PC: son malware",
+    "entradilla": "Con la filtración han aparecido decenas de repositorios, webs y vídeos que prometen GTA VI en PC. Ninguno es real.",
+    "cuerpo": [
+      "PortWatch VI tiene marcada, entre otras, una red de más de 30 repositorios «GTA 6 Switch Version PC Emulator 2026». Son copias idénticas creadas en minutos el 19 de noviembre, se dan estrellas entre ellas para parecer populares y prometen un «instalador para PC».",
+      "También circulan ejecutables sueltos e «instaladores» que se aprovechan de la noticia de la filtración, webs de «GTA 6 PC Version» sin código real y vídeos virales hechos con IA.",
+      "La regla es sencilla: no hay versión oficial de GTA VI para PC y ningún proyecto serio ofrece el juego para descargar. Si algo te pide descargar un .exe, desactivar el antivirus o meter tu cuenta, es una estafa."
+    ],
+    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/"}]
+  },
+  {
+    "slug": "rockstar-sin-fecha-gta-vi-pc",
+    "fecha": "2026-11-20T10:00:00Z",
+    "etiqueta": "Radar PC",
+    "titulo": "GTA VI ya está en consolas, pero Rockstar sigue sin anunciar la versión de PC",
+    "entradilla": "El juego salió el 19 de noviembre solo en PS5 y Xbox Series X|S. Para PC no hay anuncio, fecha ni requisitos.",
+    "cuerpo": [
+      "GTA VI solo se puede jugar de forma nativa en PS5 y Xbox Series X|S, y en Xbox One mediante la nube. Rockstar no ha mencionado una versión de PC.",
+      "El único plazo que circula es un informe de GamesBeat de octubre que, citando a cuatro fuentes anónimas, sitúa la versión de PC en el primer trimestre de 2027. No está confirmado.",
+      "Si Rockstar repite lo que hizo con sus últimos juegos, la espera puede ser larga: GTA V tardó unos 19 meses en llegar a PC y Red Dead Redemption 2, un año. Lo seguimos en el radar del PC."
+    ],
+    "fuentes": [
+      {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"},
+      {"nombre": "Notebookcheck", "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"}
+    ]
+  }
+]

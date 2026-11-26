@@ -1,0 +1,37 @@
+# NEXORIA VI · web
+
+Web estática en español sobre GTA VI en PC: el radar de la versión oficial y la clasificación de los ports de la comunidad.
+Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
+
+## Cómo funciona
+
+- `build.py` genera la web en `_site/`. Solo usa la biblioteca estándar de Python 3.12.
+- Los datos de los ports se descargan de `https://portwatch-vi.xyz/data/tracker.json` en cada generación. Los % se calculan con la misma fórmula que PortWatch (`web/scoring.py`).
+- El contenido propio está en `content/`:
+  - `site.json`: nombre, URL pública, enlaces de X y Discord (si `discord` está vacío, el botón no aparece).
+  - `radar.json`: estado del PC oficial, lo confirmado, rumores, falsos, precedentes y preguntas frecuentes.
+  - `noticias.json`: noticias en español, cada una con sus fuentes.
+- GitHub Actions (`.github/workflows/deploy.yml`) pasa las pruebas, genera la web y la publica en GitHub Pages en cada cambio y cada hora. Si PortWatch no responde, no se publica nada y sigue online la versión anterior.
+
+## Reglas de contenido
+
+- Nunca se enlazan repositorios de ports, vídeos, pruebas, descargas ni material filtrado. `web/data.py` solo deja pasar enlaces a portwatch-vi.xyz y fuentes escritas a mano, y bloquea GitHub, Mega, Rumble y similares.
+- Todo dato externo se escapa al generar el HTML.
+
+## Uso en local
+
+```powershell
+python -I build.py
+python -I -m unittest discover -s tests
+python -I -m http.server 8790 --bind 127.0.0.1 --directory _site
+```
+
+Sin red: `python -I build.py --tracker tests/fixtures/tracker.json`.
+
+## Añadir una noticia
+
+Añade un objeto al principio de `content/noticias.json` con `slug`, `fecha` (ISO), `etiqueta`, `titulo`, `entradilla`, `cuerpo` (lista de párrafos) y `fuentes`. Sube el cambio y en un par de minutos está online.
+
+## Imagen para redes
+
+`static/og.png` (1200×630) se genera desde `assets-src/og.html` con Edge en modo headless.
