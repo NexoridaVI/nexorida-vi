@@ -105,7 +105,9 @@ class BuildTest(unittest.TestCase):
         home = (self.out / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="https://discord.gg/nexoriavi"', home)
         self.assertIn('href="https://x.com/NEXORIAVI"', home)
-        self.assertIn(f'data-updated="{NOW.isoformat()}"', home)
+        # La hora es la de los datos de los ports (campo 'updated' de PortWatch), no la de generación.
+        self.assertIn('data-updated="2026-11-26T22:07:44.715000+00:00"', home)
+        self.assertIn("<span>Actualizado <b>hace 11 h</b></span>", home)
 
     def test_sitemap_skips_404(self):
         sitemap = (self.out / "sitemap.xml").read_text(encoding="utf-8")

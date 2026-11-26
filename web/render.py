@@ -101,14 +101,13 @@ def hace(delta_s: float) -> str:
 
 
 def live_pill(ctx: Ctx, cls: str = "") -> str:
-    """Circulito verde: cuándo refrescó la web los datos de PortWatch por última vez."""
+    """Circulito verde: cuándo cambiaron por última vez los datos de los ports (campo 'updated' de PortWatch)."""
     built = ctx.built
-    src = ctx.tracker.updated
-    title = f"Datos de PortWatch VI revisados el {fecha_corta(built)} a las {built:%H:%M} UTC"
-    if src:
-        title += f" · última actualización de PortWatch: {fecha_corta(src)}, {src:%H:%M} UTC"
-    return (f'<span class="live {cls}" data-updated="{built.isoformat()}" title="{esc(title)}">'
-            f'<i aria-hidden="true"></i>Actualizado <b>{esc(hace(0))}</b></span>')
+    src = ctx.tracker.updated or built
+    title = (f"Datos de los ports actualizados el {fecha_corta(src)} a las {src:%H:%M} UTC · "
+             f"comprobado por última vez el {fecha_corta(built)} a las {built:%H:%M} UTC")
+    return (f'<span class="live {cls}" data-updated="{src.isoformat()}" title="{esc(title)}">'
+            f'<i aria-hidden="true"></i><span>Actualizado <b>{esc(hace((built - src).total_seconds()))}</b></span></span>')
 
 
 def layout(ctx: Ctx, page: Page) -> str:

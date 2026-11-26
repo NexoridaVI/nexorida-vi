@@ -106,21 +106,18 @@ a.card:hover { transform: translateY(-3px); border-color: var(--line-2); }
   color: var(--muted); background: var(--glass-2); border: 1px solid var(--line); white-space: nowrap; }
 .badge svg { width: 15px; height: 15px; }
 .badge-ok { color: var(--green); background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .35); }
-/* «Actualizado hace X»: verde si es reciente, ámbar si lleva más de 3 h sin refrescar */
-.live { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
-  font-size: .82rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #b7f5dc;
-  background: rgba(52, 211, 153, .1); border: 1px solid rgba(52, 211, 153, .3); }
-.live b { font-weight: 700; color: #fff; }
-.live i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
-.live i::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--green); opacity: 0;
-  animation: ping 1.8s ease-out infinite; }
-@keyframes ping { 0% { transform: scale(.5); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
-.live.stale { color: #fde68a; background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .3); }
-.live.stale i { background: var(--amber); }
-.live.stale i::after { border-color: var(--amber); }
-.live-sm { padding: 4px 10px; font-size: .76rem; margin-bottom: .7em; }
-.topbar-cta { align-items: center; }
-.kicker .live { margin-right: 4px; }
+/* «Actualizado hace X»: punto verde + texto gris pequeño, sin caja */
+.live { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; cursor: default;
+  font-size: .8rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.live b { font-weight: 500; color: inherit; }
+.live i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none;
+  box-shadow: 0 0 8px rgba(52, 211, 153, .7); }
+.live i::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--green); opacity: 0;
+  animation: ping 2.2s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
+.live-sm { font-size: .76rem; margin-bottom: .7em; }
+.topbar-cta { align-items: center; gap: 12px; }
+.kicker .live { margin-right: 6px; }
 
 .kicker { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted); margin-bottom: .7em; }

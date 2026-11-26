@@ -14,7 +14,6 @@
       if (isNaN(t) || !b) return;
       var s = Math.max(0, (Date.now() - t) / 1000);
       b.textContent = hace(s);
-      el.classList.toggle("stale", s > 3 * 3600);
     });
   }
   tick();
