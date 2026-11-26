@@ -101,6 +101,12 @@ class BuildTest(unittest.TestCase):
         self.assertIn('href="https://nexoriavi.github.io/nexoria-vi/static/style.css"', notfound)
         self.assertIn('<meta name="robots" content="noindex">', notfound)
 
+    def test_social_and_live_pill(self):
+        home = (self.out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="https://discord.gg/nexoriavi"', home)
+        self.assertIn('href="https://x.com/NEXORIAVI"', home)
+        self.assertIn(f'data-updated="{NOW.isoformat()}"', home)
+
     def test_sitemap_skips_404(self):
         sitemap = (self.out / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("/ports/alpha/</loc>", sitemap)

@@ -83,8 +83,32 @@ def social_buttons(ctx: Ctx, cls: str = "") -> str:
     if ctx.site.get("x"):
         out.append(f'<a class="btn btn-ghost {cls}" href="{esc(ctx.site["x"])}" rel="noopener" target="_blank">{ICON_X}<span>Síguenos en X</span></a>')
     if ctx.site.get("discord"):
-        out.append(f'<a class="btn btn-primary {cls}" href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank">{ICON_DISCORD}<span>Únete al Discord</span></a>')
+        out.append(f'<a class="btn btn-discord {cls}" href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank">{ICON_DISCORD}<span>Únete al Discord</span></a>')
     return "".join(out)
+
+
+def hace(delta_s: float) -> str:
+    """Texto relativo en español; app.js lo recalcula con la hora del visitante."""
+    s = max(0, int(delta_s))
+    if s < 60:
+        return "hace unos segundos"
+    if s < 3600:
+        return f"hace {s // 60} min"
+    if s < 86400:
+        return f"hace {s // 3600} h"
+    d = s // 86400
+    return f"hace {d} día{'s' if d != 1 else ''}"
+
+
+def live_pill(ctx: Ctx, cls: str = "") -> str:
+    """Circulito verde: cuándo refrescó la web los datos de PortWatch por última vez."""
+    built = ctx.built
+    src = ctx.tracker.updated
+    title = f"Datos de PortWatch VI revisados el {fecha_corta(built)} a las {built:%H:%M} UTC"
+    if src:
+        title += f" · última actualización de PortWatch: {fecha_corta(src)}, {src:%H:%M} UTC"
+    return (f'<span class="live {cls}" data-updated="{built.isoformat()}" title="{esc(title)}">'
+            f'<i aria-hidden="true"></i>Actualizado <b>{esc(hace(0))}</b></span>')
 
 
 def layout(ctx: Ctx, page: Page) -> str:
@@ -134,7 +158,7 @@ def layout(ctx: Ctx, page: Page) -> str:
   <div class="wrap topbar-in">
     <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIA <b>VI</b></span></a>
     <nav class="nav" aria-label="Principal">{nav}</nav>
-    <div class="topbar-cta">{social_buttons(ctx, "btn-sm")}</div>
+    <div class="topbar-cta">{live_pill(ctx)}{social_buttons(ctx, "btn-sm")}</div>
   </div>
 </header>
 <main id="main" class="wrap">
@@ -280,7 +304,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     leader_card = ""
     if lead:
         leader_card = f"""<a class="card glow lead-card" href="{page.rel('ports/' + lead.slug + '/')}">
-  <p class="kicker">Líder de los ports · PortWatch VI</p>
+  <div class="lead-top"><p class="kicker">Líder de los ports</p>{live_pill(ctx, "live-sm")}</div>
   <div class="lead-top"><h3>{esc(lead.name)}</h3>{badge_verified(lead)}</div>
   <div class="big-num">{esc(pct(lead.score))}</div>
   {scorebar(lead.score, big=True)}
@@ -431,7 +455,7 @@ def page_ports(ctx: Ctx) -> Page:
     )
     page.body = f"""
 <section class="page-head">
-  <p class="kicker"><span class="dot"></span>Datos de PortWatch VI · {time_tag(t.updated)}</p>
+  <p class="kicker">{live_pill(ctx)}<span>Datos de PortWatch VI</span></p>
   <h1>Ports de GTA VI para PC: <span class="grad">la clasificación</span></h1>
   <p class="lead">Tras la filtración de una versión de Xbox Series, decenas de proyectos intentan que GTA VI funcione en PC.
   Aquí tienes su progreso en español, con la misma escala que PortWatch VI. No son versiones oficiales y no enlazamos ninguna.</p>
@@ -503,6 +527,7 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 <section class="page-head">
   <p class="kicker"><span class="dot"></span>{esc(rank)}</p>
   <h1>{esc(p.name)}</h1>
+  <p>{live_pill(ctx)}</p>
   <p class="lead">{intro}</p>
 </section>
 <section class="split">
