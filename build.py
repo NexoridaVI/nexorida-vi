@@ -10,21 +10,106 @@ GitHub Actions no publica nada: la web que ya estaba online sigue igual.
 from __future__ import annotations
 
 import argparse
+import json
+import posixpath
 import shutil
 import sys
 from datetime import datetime, timezone
+from email.utils import format_datetime
+from html.parser import HTMLParser
 from pathlib import Path
-from xml.sax.saxutils import escape as xml_escape
+from urllib.parse import quote, unquote, urljoin, urlsplit
+from xml.sax.saxutils import escape as xml_escape, quoteattr
 
 ROOT = Path(__file__).resolve().parent
+MARKER = ".nexorida-build"
 sys.path.insert(0, str(ROOT))
 
 from web import data as d  # noqa: E402
 from web import render as r  # noqa: E402
 
 
+class _PageLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ids: set[str] = set()
+        self.links: list[tuple[int, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if value is None:
+                continue
+            if name == "id":
+                self.ids.add(value)
+            elif name in ("href", "src"):
+                self.links.append((self.getpos()[0], value.strip()))
+
+
+def check_internal_links(out: Path, base_url: str) -> None:
+    """Valida los archivos y las anclas enlazados desde el HTML generado."""
+    base_url = base_url.rstrip("/")
+    base = urlsplit(base_url)
+    prefix = unquote(base.path).rstrip("/")
+    out = out.resolve()
+    pages: dict[Path, _PageLinks] = {}
+    for path in sorted(out.rglob("*.html")):
+        page = _PageLinks()
+        page.feed(path.read_text(encoding="utf-8"))
+        page.close()
+        pages[path] = page
+
+    broken = []
+    for path, page in pages.items():
+        relative = path.relative_to(out).as_posix()
+        source = f"{base_url}/{quote(relative)}"
+        for line, link in page.links:
+            if link.startswith("#?"):
+                continue
+            try:
+                original = urlsplit(link)
+                if original.scheme not in ("", "http", "https"):
+                    continue
+                target = urlsplit(urljoin(source, link))
+                decoded = unquote(target.path)
+                public_path = posixpath.normpath(decoded or "/")
+                inside = public_path == prefix or public_path.startswith(prefix + "/")
+                if original.scheme or original.netloc:
+                    if (target.scheme, target.netloc.lower()) != (base.scheme, base.netloc.lower()) or not inside:
+                        continue
+
+                if not inside or "\\" in decoded or "\x00" in decoded:
+                    raise ValueError("ruta fuera de la salida o no válida")
+                local = public_path[len(prefix):].lstrip("/")
+                destination = out / local
+                if not local or decoded.endswith("/") or destination.is_dir():
+                    destination /= "index.html"
+                destination = destination.resolve()
+                if not destination.is_relative_to(out) or not destination.is_file():
+                    raise ValueError("archivo inexistente")
+                if target.fragment:
+                    parsed = pages.get(destination)
+                    if parsed is None or unquote(target.fragment) not in parsed.ids:
+                        raise ValueError("id de destino inexistente")
+            except (ValueError, OSError) as exc:
+                broken.append(f"{relative}:{line}: {link!r} ({exc})")
+    if broken:
+        raise ValueError("Enlaces internos rotos:\n" + "\n".join(broken))
+
+
+def _public_project(project: d.Project) -> dict:
+    return {
+        "nombre": project.name,
+        "porcentaje": project.score,
+        "fase": project.reached_es,
+        "fps": project.fps,
+        "verificado": project.verified,
+    }
+
+
 def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None) -> list[str]:
     now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
     site = d.load_json(ROOT / "content" / "site.json")
     radar = d.load_json(ROOT / "content" / "radar.json")
     articles = d.load_articles(ROOT / "content" / "noticias.json")
@@ -51,9 +136,16 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
         dup = sorted({x for x in paths if paths.count(x) > 1})
         raise ValueError(f"Rutas duplicadas: {dup}")
 
+    out = out.resolve()
     if out.exists():
+        # Solo se borra una carpeta vacía o una salida anterior de este generador (lleva la marca).
+        if any(out.iterdir()) and not (out / MARKER).is_file():
+            raise ValueError(f"{out} no está vacía y no es una salida de build.py: no se borra")
+        if out in (ROOT, ROOT.parent, Path.home()) or ROOT.is_relative_to(out):
+            raise ValueError(f"Carpeta de salida peligrosa: {out}")
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    (out / MARKER).write_text("Salida generada por nexorida-web/build.py\n", encoding="utf-8")
     for page in pages:
         target = out / (page.path if page.path.endswith(".html") else page.path + "index.html")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -65,8 +157,14 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
 
     indexable = [p for p in pages if not p.noindex]
+    frequencies = {p.path: "daily" for p in indexable if p.path.startswith("ports/")}
+    frequencies.update({"": "hourly", "ports/": "hourly"})
+    article_dates = {f"noticias/{a.slug}/": a.date.date().isoformat() for a in articles}
+    generated_date = now.date().isoformat()
     urls = "".join(
-        f"<url><loc>{xml_escape(base + '/' + p.path)}</loc><lastmod>{now.date().isoformat()}</lastmod></url>"
+        f"<url><loc>{xml_escape(base + '/' + p.path)}</loc>"
+        f"<lastmod>{article_dates.get(p.path, generated_date)}</lastmod>"
+        f"<changefreq>{frequencies.get(p.path, 'weekly')}</changefreq></url>"
         for p in indexable
     )
     (out / "sitemap.xml").write_text(
@@ -76,13 +174,47 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     items = "".join(
         f"<item><title>{xml_escape(a.title)}</title><link>{xml_escape(f'{base}/noticias/{a.slug}/')}</link>"
         f"<guid>{xml_escape(f'{base}/noticias/{a.slug}/')}</guid><description>{xml_escape(a.lead)}</description>"
-        f"<category>{xml_escape(a.tag)}</category><pubDate>{a.date.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate></item>"
+        f"<category>{xml_escape(a.tag)}</category><pubDate>{format_datetime(a.date)}</pubDate></item>"
         for a in articles[:30]
     )
     (out / "feed.xml").write_text(
-        f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>{xml_escape(site["nombre"])} · Noticias</title>'
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'
+        f'<channel><title>{xml_escape(site["nombre"])} · Noticias</title>'
         f"<link>{xml_escape(base)}/</link><description>{xml_escape(site['descripcion'])}</description><language>es</language>"
+        f'<atom:link href={quoteattr(base + "/feed.xml")} rel="self" type="application/rss+xml"/>'
+        f"<lastBuildDate>{format_datetime(now.astimezone(timezone.utc), usegmt=True)}</lastBuildDate><ttl>60</ttl>"
         f"{items}</channel></rss>\n", encoding="utf-8")
+
+    icons = [{"src": "static/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    for size in (192, 512):
+        icon = f"static/icon-{size}.png"
+        if (out / icon).is_file():
+            icons.append({"src": icon, "sizes": f"{size}x{size}", "type": "image/png"})
+    manifest = {
+        "name": site["nombre"],
+        "short_name": site.get("nombre_corto") or site.get("short_name") or site["nombre"],
+        "lang": "es",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#07060d",
+        "theme_color": "#07060d",
+        "icons": icons,
+    }
+    (out / "manifest.webmanifest").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    status = {
+        "updated": tracker.updated.isoformat() if tracker.updated else None,
+        "lider": _public_project(tracker.leader) if tracker.leader else None,
+        "top10": [_public_project(project) for project in tracker.ranking[:10]],
+        "contadores": {key: tracker.counts[key] for key in ("tracked", "playable", "verified", "nuked")},
+    }
+    (out / "data").mkdir(exist_ok=True)
+    (out / "data" / "estado.json").write_text(
+        json.dumps(status, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+    check_internal_links(out, base)
     return paths
 
 

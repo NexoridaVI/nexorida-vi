@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -98,7 +99,7 @@ def parse_dt(value) -> datetime | None:
             dt = datetime.strptime(v[:10], "%Y-%m-%d")
         except ValueError:
             return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def fecha_corta(dt: datetime | None) -> str:
@@ -125,13 +126,41 @@ def safe_portwatch_url(url) -> str | None:
 
 
 def safe_source_url(url) -> str | None:
-    """Fuentes escritas a mano: https y nada de GitHub, descargas ni acortadores raros."""
-    if not isinstance(url, str) or not url.startswith("https://"):
+    """Fuentes escritas a mano: https, host analizado de verdad, sin credenciales ni puertos raros,
+    y nada de GitHub, descargas, vídeos o acortadores."""
+    if not isinstance(url, str) or any(ord(c) < 33 for c in url):
         return None
-    host = url.split("/")[2].lower()
-    blocked = ("github.com", "githubusercontent.com", "gitlab.com", "mega.nz", "mediafire.com",
-               "drive.google.com", "t.me", "rumble.com")
+    try:
+        parts = urllib.parse.urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return None
+    host = (parts.hostname or "").lower().rstrip(".")
+    if parts.scheme != "https" or not host or "." not in host or parts.username or parts.password or port not in (None, 443):
+        return None
+    blocked = ("github.com", "githubusercontent.com", "github.io", "gitlab.com", "codeberg.org", "mega.nz", "mega.io",
+               "mediafire.com", "drive.google.com", "dropbox.com", "t.me", "telegram.me", "rumble.com", "kick.com",
+               "pixeldrain.com", "gofile.io", "anonfiles.com", "1fichier.com", "bit.ly", "tinyurl.com", "cutt.ly")
     if any(host == b or host.endswith("." + b) for b in blocked):
+        return None
+    if parts.path.lower().endswith((".exe", ".zip", ".rar", ".7z", ".msi", ".iso", ".torrent")):
+        return None
+    return url
+
+
+SOCIAL_HOSTS = {"x": ("x.com", "twitter.com"), "discord": ("discord.gg", "discord.com")}
+
+
+def safe_social_url(kind: str, url) -> str | None:
+    """Enlaces de X y Discord de site.json: solo esos dominios exactos."""
+    if not isinstance(url, str):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or host.removeprefix("www.") not in SOCIAL_HOSTS.get(kind, ()) or parts.username or parts.port:
         return None
     return url
 
@@ -259,6 +288,17 @@ def _project(e: dict, s: sc.Score) -> Project:
 
 
 def build_tracker(data: dict) -> Tracker:
+    seen: set[str] = set()
+    efforts = []
+    for e in data.get("efforts", []):
+        if not isinstance(e, dict):
+            continue
+        eid = _str(e.get("id"), 80) or slugify(e.get("name", ""))
+        if eid in seen:
+            continue
+        seen.add(eid)
+        efforts.append(e)
+    data = {**data, "efforts": efforts}
     scored = sc.all_scored(data)
     projects = [_project(e, s) for e, s in scored]
     by_id = {p.id: p for p in projects}
@@ -365,6 +405,12 @@ def load_json(path: Path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _safe_slug(slug: str) -> str:
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug or ""):
+        raise ValueError(f"Slug no válido en noticias.json: {slug!r} (solo a-z, 0-9 y guiones)")
+    return slug
+
+
 def load_articles(path: Path) -> list[Article]:
     out = []
     for a in load_json(path):
@@ -377,7 +423,7 @@ def load_articles(path: Path) -> list[Article]:
             if url:
                 sources.append((s["nombre"], url))
         out.append(Article(
-            slug=a.get("slug") or slugify(a["titulo"]), date=dt, title=a["titulo"],
+            slug=_safe_slug(a.get("slug") or slugify(a["titulo"])), date=dt, title=a["titulo"],
             lead=a["entradilla"], body=list(a["cuerpo"]), tag=a.get("etiqueta", "Noticia"),
             sources=sources,
         ))

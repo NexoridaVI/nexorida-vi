@@ -58,6 +58,28 @@ class DataTest(unittest.TestCase):
         self.assertEqual(d.safe_source_url("https://www.videogameschronicle.com/x"), "https://www.videogameschronicle.com/x")
         self.assertIsNone(d.safe_portwatch_url("https://portwatch-vi.xyz/../x\"><script>"))
 
+    def test_source_urls_hardened(self):
+        bad = ["https://evil.com@github.com/a", "https://github.com.:443/x", "https://user:pw@example.com/",
+               "https://example.com:8080/", "https://example.com/juego.exe", "https://sub.mega.nz/f",
+               "https://bit.ly/abc", "https://example.com/a b", "javascript:alert(1)", "https:///nohost"]
+        for url in bad:
+            self.assertIsNone(d.safe_source_url(url), url)
+        self.assertEqual(d.safe_social_url("x", "https://x.com/NEXORIAVI"), "https://x.com/NEXORIAVI")
+        self.assertIsNone(d.safe_social_url("x", "https://x.com.evil.io/a"))
+        self.assertIsNone(d.safe_social_url("discord", "https://discord.gg.evil.io/a"))
+
+    def test_bad_slug(self):
+        with self.assertRaises(ValueError):
+            d._safe_slug("../../etc")
+        with self.assertRaises(ValueError):
+            d._safe_slug("Mayúsculas")
+
+    def test_duplicate_and_junk_efforts(self):
+        raw = d.load_tracker_file(FIXTURE)
+        raw["efforts"] = raw["efforts"] + [raw["efforts"][0], "basura", 42]
+        t = d.build_tracker(raw)
+        self.assertEqual([p.name for p in t.projects].count("Alpha"), 1)
+
     def test_bad_tracker(self):
         with self.assertRaises(ValueError):
             d.validate({"efforts": []})
@@ -108,6 +130,21 @@ class BuildTest(unittest.TestCase):
         # La hora es la de los datos de los ports (campo 'updated' de PortWatch), no la de generación.
         self.assertIn('data-updated="2026-11-26T22:07:44.715000+00:00"', home)
         self.assertIn("<span>Actualizado <b>hace 11 h</b></span>", home)
+
+    def test_refuses_foreign_out_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "mis-fotos.txt").write_text("no borrar", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build.build(Path(tmp), FIXTURE, now=NOW)
+            self.assertTrue((Path(tmp) / "mis-fotos.txt").exists())
+
+    def test_ticker_expires(self):
+        # La última noticia es del 26 nov: el 27 sale en «Última hora»; una semana después, ya no.
+        self.assertIn('class="ticker"', (self.out / "index.html").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            later = datetime(2026, 12, 4, 0, 0, tzinfo=timezone.utc)
+            build.build(Path(tmp) / "s", FIXTURE, now=later)
+            self.assertNotIn('class="ticker"', (Path(tmp) / "s" / "index.html").read_text(encoding="utf-8"))
 
     def test_sitemap_skips_404(self):
         sitemap = (self.out / "sitemap.xml").read_text(encoding="utf-8")

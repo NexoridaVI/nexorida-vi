@@ -5,6 +5,7 @@
     "revisado": "2026-11-27"
   },
   "lanzamiento_consolas": "2026-11-19",
+  "ventana_rumor": {"desde": "2027-01-01", "hasta": "2027-03-31", "nombre": "GamesBeat"},
   "items": [
     {
       "tipo": "confirmado",

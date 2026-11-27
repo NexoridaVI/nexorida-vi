@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import html
 import json
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+import re
+import urllib.parse
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 from .data import (PORTWATCH, Article, Project, Tracker, fecha_corta, fecha_larga, parse_dt, pct,
-                   safe_source_url)
+                   safe_social_url, safe_source_url)
 
 
 def esc(v) -> str:
@@ -19,10 +21,18 @@ class Ctx:
     site: dict
     built: datetime
     tracker: Tracker
+    # Las rellenan page_home()/page_news_index(), que build.py llama antes de maquetar ninguna página:
+    # sirven para la franja de «Última hora» y las noticias relacionadas.
+    articles: list[Article] = field(default_factory=list)
 
     @property
     def base(self) -> str:
         return self.site["base_url"].rstrip("/")
+
+    @property
+    def x_handle(self) -> str | None:
+        m = re.match(r"https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/?$", self.site.get("x") or "")
+        return "@" + m.group(1) if m else None
 
 
 class Page:
@@ -30,11 +40,15 @@ class Page:
 
     def __init__(self, path: str, title: str, description: str, body: str, *,
                  jsonld: list[dict] | None = None, og_type: str = "website", nav: str = "",
-                 noindex: bool = False, abs_base: str | None = None):
+                 noindex: bool = False, abs_base: str | None = None,
+                 crumbs: list[tuple[str, str]] | None = None, published: datetime | None = None):
         self.path, self.title, self.description = path, title, description
         self.body, self.jsonld, self.og_type, self.nav, self.noindex = body, jsonld or [], og_type, nav, noindex
         # La 404 se sirve en cualquier ruta: sus enlaces tienen que ser absolutos.
         self.abs_base = abs_base
+        # Migas para BreadcrumbList: [(nombre, ruta)], sin la portada (se añade sola).
+        self.crumbs = crumbs or []
+        self.published = published
 
     @property
     def depth(self) -> int:
@@ -58,14 +72,16 @@ NAV = [
     ("requisitos-gta-6-pc/", "Requisitos", "requisitos"),
 ]
 
-LOGO = (
-    '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">'
-    '<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">'
-    '<stop offset="0" stop-color="#ff4fa3"/><stop offset=".55" stop-color="#8b5cf6"/>'
-    '<stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>'
-    '<rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/>'
-    '<path d="M10 22V10h2.6l6.8 8V10H22v12h-2.6l-6.8-8v8z" fill="#0b0a12"/></svg>'
-)
+def logo(uid: str) -> str:
+    """Logo en SVG; cada copia en la página necesita su propio id de degradado."""
+    return (
+        '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">'
+        f'<defs><linearGradient id="lg-{uid}" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0" stop-color="#ff4fa3"/><stop offset=".55" stop-color="#8b5cf6"/>'
+        '<stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>'
+        f'<rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg-{uid})"/>'
+        '<path d="M10 22V10h2.6l6.8 8V10H22v12h-2.6l-6.8-8v8z" fill="#0b0a12"/></svg>'
+    )
 
 ICON_X = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2'
           'l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>')
@@ -73,6 +89,14 @@ ICON_DISCORD = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="current
                 'a17 17 0 0 0-4.2 1.3C1.8 9.3 1 13.2 1.4 17a17 17 0 0 0 5.2 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.2 0l.4.3'
                 'c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.5-4.4-.8-8.3-3-11.7M8.5 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1'
                 '-.8 2.1-1.9 2.1m7 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1"/></svg>')
+ICON_WA = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2m0 18.2'
+           'a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2m4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1'
+           '-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4a.5.5 0 0 0 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9'
+           ' 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3"/></svg>')
+ICON_TG = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2'
+           'c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2l-11 6.9-4.7-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3"/></svg>')
+ICON_LINK = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+             'd="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>')
 ICON_CHECK = ('<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.7 12.3 3l2.6-.2 1 2.4 2.2 1.4-.6 2.6.6 2.6'
               '-2.2 1.4-1 2.4-2.6-.2L10 18.3 7.7 17l-2.6.2-1-2.4-2.2-1.4.6-2.6-.6-2.6 2.2-1.4 1-2.4 2.6.2zM8.8 13.2l5-5-1.2-1.2-3.8 3.8'
               '-1.6-1.6L6 10.4z"/></svg>')
@@ -80,11 +104,22 @@ ICON_CHECK = ('<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentCo
 
 def social_buttons(ctx: Ctx, cls: str = "") -> str:
     out = []
-    if ctx.site.get("x"):
-        out.append(f'<a class="btn btn-ghost {cls}" href="{esc(ctx.site["x"])}" rel="noopener" target="_blank">{ICON_X}<span>Síguenos en X</span></a>')
-    if ctx.site.get("discord"):
-        out.append(f'<a class="btn btn-discord {cls}" href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank">{ICON_DISCORD}<span>Únete al Discord</span></a>')
+    if safe_social_url("x", ctx.site.get("x")):
+        out.append(f'<a class="btn btn-ghost {cls}" href="{esc(ctx.site["x"])}" rel="noopener" target="_blank" aria-label="Síguenos en X">{ICON_X}<span>Síguenos en X</span></a>')
+    if safe_social_url("discord", ctx.site.get("discord")):
+        out.append(f'<a class="btn btn-discord {cls}" href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank" aria-label="Únete al Discord">{ICON_DISCORD}<span>Únete al Discord</span></a>')
     return "".join(out)
+
+
+def nav_state(page: "Page", href: str, key: str) -> str:
+    if page.path == href:
+        return ' aria-current="page"'
+    return ' class="active"' if key == page.nav else ""
+
+
+def has_page(p: Project) -> bool:
+    """build.py genera ficha para los proyectos seguidos y los retirados (mismo criterio que aquí)."""
+    return p.tier == "tracked" or p.nuked
 
 
 def hace(delta_s: float) -> str:
@@ -112,23 +147,41 @@ def live_pill(ctx: Ctx, cls: str = "") -> str:
 
 def layout(ctx: Ctx, page: Page) -> str:
     url = f"{ctx.base}/{page.path}"
-    title = page.title if page.path == "" else f"{page.title} · {ctx.site['nombre']}"
+    title = page.title if page.path == "" else f"{page.title} | {ctx.site['nombre']}"
     nav = "".join(
-        f'<a href="{page.rel(href)}"{" aria-current=\"page\"" if key == page.nav else ""}>{esc(label)}</a>'
+        f'<a href="{page.rel(href)}"{nav_state(page, href, key)}>{esc(label)}</a>'
         for href, label, key in NAV
     )
+    ld = list(page.jsonld)
+    if page.crumbs:
+        items = [("Inicio", "")] + page.crumbs
+        ld.append({
+            "@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": f"{ctx.base}/{p}"}
+                                for i, (n, p) in enumerate(items, 1)],
+        })
     jsonld = "".join(
         f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False).replace("</", "<\\/")}</script>'
-        for j in page.jsonld
+        for j in ld
     )
     updated = ctx.tracker.updated
-    robots = '<meta name="robots" content="noindex">' if page.noindex else ""
+    robots = '<meta name="robots" content="noindex">' if page.noindex else '<meta name="robots" content="index, follow, max-image-preview:large">'
+    handle = ctx.x_handle
+    twitter = f'<meta name="twitter:site" content="{esc(handle)}">' if handle else ""
+    article_meta = (f'<meta property="article:published_time" content="{page.published.isoformat()}">'
+                    if page.published else "")
+    latest = ctx.articles[0] if ctx.articles else None
+    ticker = ""
+    if latest and page.path != f"noticias/{latest.slug}/" and ctx.built - latest.date <= timedelta(hours=72):
+        ticker = (f'<div class="ticker"><div class="wrap ticker-in"><span class="ticker-tag"><i></i>Última hora</span>'
+                  f'<a href="{page.rel("noticias/" + latest.slug + "/")}">{esc(latest.title)}</a>'
+                  f'<span class="ticker-date">{time_tag(latest.date)}</span></div></div>')
     return f"""<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(page.description)}">
@@ -142,12 +195,18 @@ def layout(ctx: Ctx, page: Page) -> str:
 <meta property="og:description" content="{esc(page.description)}">
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:image" content="{esc(ctx.base)}/static/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(ctx.site['nombre'])}: {esc(ctx.site['lema'])}">
+{article_meta}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@NEXORIAVI">
+{twitter}
 <link rel="icon" href="{page.rel('static/favicon.svg')}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{page.rel('static/icon-192.png')}">
+<link rel="manifest" href="{page.rel('manifest.webmanifest')}">
 <link rel="alternate" type="application/rss+xml" title="{esc(ctx.site['nombre'])} · Noticias" href="{page.rel('feed.xml')}">
 <link rel="stylesheet" href="{page.rel('static/style.css')}">
-<script src="{page.rel('static/app.js')}" defer></script>
+<script src="{page.rel('static/app.js')}"></script>
 {jsonld}
 </head>
 <body>
@@ -155,33 +214,39 @@ def layout(ctx: Ctx, page: Page) -> str:
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIDA <b>VI</b></span></a>
-    <nav class="nav" aria-label="Principal">{nav}</nav>
+    <a class="brand" href="{page.rel('')}" aria-label="NEXORIDA VI, portada">{logo("h")}<span>NEXORIDA <b>VI</b></span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-main" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+    <nav class="nav" id="nav-main" aria-label="Principal">{nav}<div class="nav-social">{social_buttons(ctx, "btn-sm")}</div></nav>
     <div class="topbar-cta">{live_pill(ctx)}{social_buttons(ctx, "btn-sm")}</div>
   </div>
 </header>
-<main id="main" class="wrap">
+{ticker}
+<main id="main" class="wrap" tabindex="-1">
 {page.body}
 </main>
 <footer class="footer">
   <div class="wrap footer-in">
     <div>
-      <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIDA <b>VI</b></span></a>
+      <a class="brand" href="{page.rel('')}">{logo("f")}<span>NEXORIDA <b>VI</b></span></a>
       <p class="muted">{esc(ctx.site['lema'])}. Web de fans, no afiliada a Rockstar Games ni a Take-Two Interactive.
       Grand Theft Auto y GTA son marcas de sus propietarios.</p>
       <p class="muted small">No enlazamos ni alojamos descargas, ejecutables, repositorios de ports ni material filtrado.
       Datos de ports: <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>{f" (actualizados {esc(fecha_corta(updated))}, {updated:%H:%M} UTC)" if updated else ""}.</p>
+      <div class="cta-row footer-social">{social_buttons(ctx, "btn-sm")}</div>
     </div>
-    <div class="footer-links">
+    <nav class="footer-links" aria-label="Secundaria">
+      <p class="footer-title">Explora</p>
       <a href="{page.rel('gta-6-pc-fecha-de-salida/')}">¿Cuándo sale en PC?</a>
       <a href="{page.rel('ports/')}">Clasificación de ports</a>
+      <a href="{page.rel('requisitos-gta-6-pc/')}">Requisitos para PC</a>
       <a href="{page.rel('noticias/')}">Noticias</a>
       <a href="{page.rel('seguridad/')}">Evita estafas</a>
       <a href="{page.rel('acerca/')}">Quiénes somos y aviso legal</a>
       <a href="{page.rel('feed.xml')}">RSS</a>
-    </div>
+    </nav>
   </div>
 </footer>
+<button class="to-top" type="button" aria-label="Volver arriba" hidden>↑</button>
 </body>
 </html>
 """
@@ -238,7 +303,7 @@ def history_chart(history: list[dict]) -> str:
     )
     last = history[-1]
     return f"""<figure class="chart card">
-<figcaption><b>Así ha subido el proyecto líder</b><span class="muted"> · % en la escala de PortWatch, por día</span></figcaption>
+<figcaption><b>Puntuación del líder cada día</b><span class="muted"> · % en la escala de PortWatch; el líder puede cambiar de un día a otro</span></figcaption>
 <svg viewBox="0 0 {W} {H}" role="img" aria-label="Del {esc(pct(history[0]['leader']))} el {esc(fecha_corta(history[0]['date']))} al {esc(pct(last['leader']))} el {esc(fecha_corta(last['date']))}">
 <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4fa3" stop-opacity=".45"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
 <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs>
@@ -247,25 +312,42 @@ def history_chart(history: list[dict]) -> str:
 </figure>"""
 
 
-def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit: int | None = None) -> str:
+def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit: int | None = None,
+                  tools: str | None = None, caption: str = "Clasificación de ports") -> str:
+    """Tabla de clasificación. Con tools='id' añade filtros y orden (static/app.js); sin JS se ve igual, sin filtros."""
     rows = rows[:limit] if limit else rows
     trs = []
     for p in rows:
-        rank = f'<td class="rk">{p.rank or "·"}</td>' if show_rank else ""
+        rank = f'<td class="rk" data-label="Puesto">{p.rank or "·"}</td>' if show_rank else ""
+        gpu = " ".join(g.lower() for g in p.gpu)
         trs.append(
-            f'<tr>{rank}<td><a class="pname" href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a>'
+            f'<tr data-gpu="{esc(gpu)}" data-verified="{1 if p.verified else 0}" data-score="{p.score:.1f}" '
+            f'data-fps="{(p.fps or 0):.1f}" data-rank="{p.rank or 999}">{rank}'
+            f'<td data-label="Proyecto"><a class="pname" href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a>'
             f'<span class="sub">{esc(p.reached_es)}{" · " + esc(", ".join(p.gpu)) if p.gpu else ""}</span></td>'
-            f'<td class="sc"><b>{esc(pct(p.score))}</b>{scorebar(p.score)}</td>'
-            f'<td class="num">{esc(fmt_fps(p.fps))}</td><td>{badge_verified(p)}</td></tr>'
+            f'<td class="sc" data-label="Progreso"><b>{esc(pct(p.score))}</b>{scorebar(p.score)}</td>'
+            f'<td class="num" data-label="FPS">{esc(fmt_fps(p.fps))}</td><td data-label="Estado">{badge_verified(p)}</td></tr>'
         )
-    head = '<th scope="col">#</th>' if show_rank else ""
-    return (f'<div class="table-wrap card"><table class="rank"><thead><tr>{head}<th scope="col">Proyecto</th>'
-            f'<th scope="col">Progreso</th><th scope="col">FPS</th><th scope="col">Estado</th></tr></thead>'
+    head = '<th scope="col" data-sort="rank" aria-sort="ascending">#</th>' if show_rank else ""
+    sortable = ' data-sort="score"' if tools else ""
+    sortable_fps = ' data-sort="fps"' if tools else ""
+    bar = ""
+    if tools:
+        gpus = sorted({g for p in rows for g in p.gpu})
+        chips = "".join(f'<button type="button" class="fchip" data-filter="gpu:{esc(g.lower())}" aria-pressed="false">{esc(g)}</button>' for g in gpus)
+        bar = (f'<div class="table-tools" data-for="{esc(tools)}" hidden><span class="muted small">Filtrar:</span>'
+               f'<button type="button" class="fchip" data-filter="all" aria-pressed="true">Todos</button>{chips}'
+               f'<button type="button" class="fchip" data-filter="verified" aria-pressed="false">Verificados</button>'
+               f'<span class="table-count muted small" aria-live="polite"></span></div>')
+    tid = f' id="{esc(tools)}"' if tools else ""
+    return (f'{bar}<div class="table-wrap card"><table class="rank"{tid}><caption class="sr-only">{esc(caption)}</caption>'
+            f'<thead><tr>{head}<th scope="col">Proyecto</th>'
+            f'<th scope="col"{sortable}>Progreso</th><th scope="col"{sortable_fps}>FPS</th><th scope="col">Estado</th></tr></thead>'
             f'<tbody>{"".join(trs)}</tbody></table></div>')
 
 
 def article_card(page: Page, a: Article) -> str:
-    return (f'<a class="card news-card" href="{page.rel("noticias/" + a.slug + "/")}">'
+    return (f'<a class="card news-card" data-tag="{esc(a.tag)}" href="{page.rel("noticias/" + a.slug + "/")}">'
             f'<span class="chip">{esc(a.tag)}</span><h3>{esc(a.title)}</h3><p>{esc(a.lead)}</p>'
             f'<span class="meta">{time_tag(a.date)}</span></a>')
 
@@ -289,12 +371,66 @@ def mes_anio(dt: datetime) -> str:
     return fecha_larga(dt).split(" de ", 1)[1]
 
 
+def radar_roadmap(ctx: Ctx, radar: dict, prec: list[dict]) -> str:
+    """Línea de tiempo visual: lanzamiento en consolas → hoy → ventana rumoreada → fechas «al ritmo de» cada precedente."""
+    launch = parse_dt(radar["lanzamiento_consolas"])
+    win = radar.get("ventana_rumor") or {}
+    w_from, w_to = parse_dt(win.get("desde")), parse_dt(win.get("hasta"))
+    ends = [p["proyeccion"] for p in prec] + ([w_to] if w_to else [])
+    if not ends:
+        return ""
+    end = max(ends) + timedelta(days=45)
+    span = (end - launch).total_seconds()
+
+    def pos(dt: datetime) -> float:
+        return max(0.0, min(100.0, (dt - launch).total_seconds() / span * 100))
+
+    today = min(max(ctx.built, launch), end)
+    band = ""
+    if w_from and w_to:
+        band = (f'<div class="rm-band" style="left:{pos(w_from):.2f}%;width:{pos(w_to) - pos(w_from):.2f}%" '
+                f'title="Ventana rumoreada: {esc(fecha_corta(w_from))} – {esc(fecha_corta(w_to))}">'
+                f'<span>Rumor {esc(win.get("nombre", ""))}{" (plazo vencido)" if ctx.built > w_to + timedelta(days=1) else ""}</span></div>')
+    marks = [(launch, "Sale en consolas", "rm-launch", fecha_corta(launch))]
+    marks += [(p["proyeccion"], f"Ritmo {p['juego']}", "rm-prec", mes_anio(p["proyeccion"])) for p in prec]
+    pins = "".join(
+        f'<div class="rm-pin {cls}{" rm-up" if i % 2 else ""}" style="left:{pos(dt):.2f}%">'
+        f'<i></i><b>{esc(label)}</b><span>{esc(sub)}</span></div>'
+        for i, (dt, label, cls, sub) in enumerate(marks)
+    )
+    # La misma información en lista: se ve en móvil (donde la línea no cabe) y la leen los lectores de pantalla.
+    rows = [(launch, "Sale en consolas", fecha_larga(launch), "launch"),
+            (ctx.built, "Hoy", f"{days_between(launch, ctx.built)} días sin fecha para PC", "today")]
+    if w_from and w_to:
+        vencido = " (plazo vencido)" if ctx.built > w_to + timedelta(days=1) else ""
+        rows.append((w_from, f"Rumor {win.get('nombre', '')}{vencido}",
+                     f"{fecha_corta(w_from)} – {fecha_corta(w_to)}, sin confirmar", "rumor"))
+    rows += [(p["proyeccion"], f"Al ritmo de {p['juego']}", mes_anio(p["proyeccion"]), "prec") for p in prec]
+    items = "".join(
+        f'<li class="rml-{cls}"><b>{esc(label)}</b><span>{esc(sub)}</span></li>'
+        for _dt, label, sub, cls in sorted(rows, key=lambda r: r[0])
+    )
+    return f"""<section>
+  {section_head("Línea de tiempo", "¿Dónde estamos?")}
+  <div class="card roadmap">
+    <div class="rm-track" aria-hidden="true">
+      <div class="rm-line"></div><div class="rm-progress" style="width:{pos(today):.2f}%"></div>
+      {band}{pins}
+      <div class="rm-today" style="left:{pos(today):.2f}%"><span>Hoy</span></div>
+    </div>
+    <ol class="rm-list">{items}</ol>
+    <p class="small muted">Las fechas «al ritmo de» suman a GTA VI la misma espera que tuvo cada juego. Son cuentas, no predicciones; la franja ámbar es el rumor de GamesBeat, no un anuncio.</p>
+  </div>
+</section>"""
+
+
 # ---------------------------------------------------------------- páginas
 
 
 def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     t = ctx.tracker
-    page = Page("", f"{ctx.site['nombre']}: ¿cuándo sale GTA VI en PC?", ctx.site["descripcion"], "")
+    ctx.articles = articles
+    page = Page("", f"¿Cuándo sale GTA 6 en PC? Radar y ports | {ctx.site['nombre']}", ctx.site["descripcion"], "")
     launch = parse_dt(radar["lanzamiento_consolas"])
     days = days_between(launch, ctx.built)
     lead, over = t.leader, t.overall
@@ -336,11 +472,11 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
   </div>
 </section>
 
-<section class="stats">
-  <div class="card stat"><b>{t.counts['tracked']}</b><span>ports seguidos</span></div>
-  <div class="card stat"><b>{t.counts['playable']}</b><span>ya son jugables</span></div>
-  <div class="card stat"><b>{t.counts['verified']}</b><span>verificados por PortWatch</span></div>
-  <div class="card stat"><b>{t.counts['nuked']}</b><span>retirados (DMCA o cierre)</span></div>
+<section class="stats" aria-label="La escena en cifras">
+  <a class="card stat" href="{page.rel('ports/')}"><b data-count="{t.counts['tracked']}">{t.counts['tracked']}</b><span>ports activos</span></a>
+  <a class="card stat" href="{page.rel('ports/')}"><b data-count="{t.counts['playable']}">{t.counts['playable']}</b><span>ya son jugables</span></a>
+  <a class="card stat" href="{page.rel('ports/')}"><b data-count="{t.counts['verified']}">{t.counts['verified']}</b><span>verificados por PortWatch</span></a>
+  <a class="card stat" href="{page.rel('ports/')}#retirados"><b data-count="{t.counts['nuked']}">{t.counts['nuked']}</b><span>retirados (DMCA o cierre)</span></a>
 </section>
 
 <section>
@@ -369,10 +505,13 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
 </section>
 """
     page.body = body
-    page.jsonld = [{
-        "@context": "https://schema.org", "@type": "WebSite", "name": ctx.site["nombre"],
-        "url": ctx.base + "/", "inLanguage": "es", "description": ctx.site["descripcion"],
-    }]
+    same_as = [u for u in (ctx.site.get("x"), ctx.site.get("discord")) if u]
+    page.jsonld = [
+        {"@context": "https://schema.org", "@type": "WebSite", "name": ctx.site["nombre"],
+         "url": ctx.base + "/", "inLanguage": "es", "description": ctx.site["descripcion"]},
+        {"@context": "https://schema.org", "@type": "Organization", "name": ctx.site["nombre"],
+         "url": ctx.base + "/", "logo": f"{ctx.base}/static/icon-512.png", "sameAs": same_as},
+    ]
     return page
 
 
@@ -386,9 +525,10 @@ TIPO = {
 
 
 def page_radar(ctx: Ctx, radar: dict) -> Page:
-    page = Page("gta-6-pc-fecha-de-salida/", "GTA VI para PC: fecha de salida y lo que hay confirmado",
+    page = Page("gta-6-pc-fecha-de-salida/", "Fecha de salida de GTA 6 en PC: lo confirmado y los rumores",
                 "¿Cuándo sale GTA VI en PC? Lo confirmado, los rumores y lo falso, con fuentes. "
-                "Rockstar aún no ha anunciado la versión de PC.", "", nav="radar")
+                "Rockstar aún no ha anunciado la versión de PC.", "", nav="radar",
+                crumbs=[("Radar del PC", "gta-6-pc-fecha-de-salida/")])
     est = radar["estado"]
     items = []
     for it in radar["items"]:
@@ -407,6 +547,7 @@ def page_radar(ctx: Ctx, radar: dict) -> Page:
         for p in prec
     )
     faq = "".join(f'<details class="card faq"><summary>{esc(q["p"])}</summary><p>{esc(q["r"])}</p></details>' for q in radar["faq"])
+    roadmap = radar_roadmap(ctx, radar, prec)
 
     page.body = f"""
 <section class="page-head">
@@ -415,6 +556,8 @@ def page_radar(ctx: Ctx, radar: dict) -> Page:
   <p class="lead">{esc(est['resumen'])}</p>
 </section>
 
+{roadmap}
+
 <section>
   {section_head("Qué se sabe", "Confirmado, rumores y falsos")}
   <ul class="timeline">{"".join(items)}</ul>
@@ -422,7 +565,7 @@ def page_radar(ctx: Ctx, radar: dict) -> Page:
 
 <section>
   {section_head("Si se repite la historia", "Cuánto tardó Rockstar en sacar sus juegos en PC")}
-  <div class="table-wrap card"><table class="rank">
+  <div class="table-wrap card scroll"><table class="rank">
     <thead><tr><th scope="col">Juego</th><th scope="col">Consolas</th><th scope="col">PC</th><th scope="col">Espera</th><th scope="col">Aplicado a GTA VI</th></tr></thead>
     <tbody>{rows}</tbody>
   </table></div>
@@ -444,12 +587,14 @@ def page_radar(ctx: Ctx, radar: dict) -> Page:
 
 def page_ports(ctx: Ctx) -> Page:
     t = ctx.tracker
-    page = Page("ports/", "Ports de GTA VI para PC: clasificación en directo",
+    page = Page("ports/", "Ports de GTA 6 para PC: clasificación actualizada",
                 "Clasificación de los proyectos que intentan ejecutar GTA VI en PC, con el % de PortWatch VI, "
-                "fps y verificación. En español, sin enlaces a descargas.", "", nav="ports")
-    private = ranking_table(page, sorted(t.private, key=lambda p: -p.score), show_rank=False) if t.private else ""
+                "fps y verificación. En español, sin enlaces a descargas.", "", nav="ports",
+                crumbs=[("Ports", "ports/")])
+    private = (ranking_table(page, sorted(t.private, key=lambda p: -p.score), show_rank=False,
+                             caption="Builds privadas de GTA VI para PC") if t.private else "")
     nuked = "".join(
-        f'<li><a href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a><span class="meta">retirado el {time_tag(p.nuked_at)}</span></li>'
+        f'<li><a href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a><span class="meta">{"retirado el " + time_tag(p.nuked_at) if p.nuked_at else "retirado, sin fecha"}</span></li>'
         for p in t.nuked
     )
     page.body = f"""
@@ -461,8 +606,8 @@ def page_ports(ctx: Ctx) -> Page:
 </section>
 
 <section>
-  {section_head("Código público", "Clasificación oficial de PortWatch")}
-  {ranking_table(page, t.ranking)}
+  {section_head("Código público", "Clasificación pública de PortWatch VI")}
+  {ranking_table(page, t.ranking, tools="tabla-ports", caption="Clasificación pública de ports de GTA VI para PC")}
 </section>
 
 {history_chart(t.history)}
@@ -481,7 +626,7 @@ def page_ports(ctx: Ctx) -> Page:
     <p>La otra mitad suma <b>historia</b> (35 %), <b>gráficos</b> (25 %), <b>rendimiento</b> (20 %, con 30 fps como máximo) y <b>estabilidad</b> (20 %).</p>
     <a class="more" href="{page.rel('noticias/que-significa-porcentaje-portwatch/')}">Explicación completa →</a>
   </div>
-  <div class="card">
+  <div class="card" id="retirados">
     <p class="kicker">Retirados</p>
     <h2>Proyectos que ya no están</h2>
     <p class="muted">Por avisos DMCA de Take-Two o porque sus autores los cerraron. Avisos DMCA registrados por PortWatch: {t.dmca_notices}.</p>
@@ -503,7 +648,8 @@ def page_project(ctx: Ctx, p: Project) -> Page:
     estado = (f"retirado el {fecha_larga(p.nuked_at)}" if p.nuked and p.nuked_at else "retirado") if p.nuked else "activo"
     desc = (f"{p.name}: {pct(p.score)} en PortWatch VI, fase «{p.reached_es}», {fmt_fps(p.fps)}. "
             f"Estado del port de GTA VI para PC, en español.")
-    page = Page(f"ports/{p.slug}/", f"{p.name}: estado del port de GTA VI para PC", desc, "", nav="ports")
+    page = Page(f"ports/{p.slug}/", f"{p.name}: estado del port de GTA VI para PC", desc, "", nav="ports",
+                crumbs=[("Ports", "ports/"), (p.name, f"ports/{p.slug}/")])
     intro = (f"{esc(p.name)} es un {tipo} que intenta ejecutar GTA VI en PC. Según PortWatch VI está en la fase "
              f"«{esc(p.reached_es)}» con un {esc(pct(p.score))}. Estado: {esc(estado)}.")
     metodo = f'<div><dt>Método</dt><dd>{esc(p.approach_es[:1].upper() + p.approach_es[1:])}</dd></div>' if p.approach_es else ""
@@ -516,7 +662,8 @@ def page_project(ctx: Ctx, p: Project) -> Page:
     if p.based_on:
         names = {q.id: q for q in t.projects}
         links = ", ".join(
-            f'<a href="{page.rel("ports/" + names[b].slug + "/")}">{esc(names[b].name)}</a>' if b in names else esc(b)
+            f'<a href="{page.rel("ports/" + names[b].slug + "/")}">{esc(names[b].name)}</a>' if b in names and has_page(names[b])
+            else esc(names[b].name if b in names else b)
             for b in p.based_on
         )
         based = f'<p>Se basa en: {links}.</p>'
@@ -550,36 +697,79 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 
 
 def page_news_index(ctx: Ctx, articles: list[Article]) -> Page:
-    page = Page("noticias/", "Noticias de GTA VI en PC", "Noticias de GTA VI para PC y de la escena de los ports, en español y con fuentes.",
-                "", nav="noticias")
+    ctx.articles = articles
+    page = Page("noticias/", "Noticias de GTA VI en PC: ports, fecha y estafas",
+                "Noticias de GTA VI para PC y de la escena de los ports, resumidas en español y siempre con su fuente.",
+                "", nav="noticias", crumbs=[("Noticias", "noticias/")])
+    tags = sorted({a.tag for a in articles})
+    chips = "".join(f'<button type="button" class="fchip" data-tag="{esc(t)}" aria-pressed="false">{esc(t)}</button>' for t in tags)
     page.body = f"""
 <section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p>
 <h1>Noticias de <span class="grad">GTA VI en PC</span></h1>
 <p class="lead">Lo importante de la versión de PC y de los ports, resumido en español y siempre con su fuente.</p></section>
-<section><div class="grid-3">{"".join(article_card(page, a) for a in articles)}</div></section>
+<section>
+  <h2 class="sr-only">Todas las noticias</h2>
+  <div class="table-tools news-tools" hidden><span class="muted small">Tema:</span>
+  <button type="button" class="fchip" data-tag="" aria-pressed="true">Todas</button>{chips}</div>
+  <div class="grid-3 news-grid">{"".join(article_card(page, a) for a in articles)}</div>
+</section>
 """
     return page
 
 
+def reading_minutes(a: Article) -> int:
+    words = len(" ".join([a.title, a.lead] + a.body).split())
+    return max(1, round(words / 200))
+
+
+def share_links(ctx: Ctx, url: str, title: str) -> str:
+    q = urllib.parse.quote
+    via = f"&via={q(ctx.x_handle[1:])}" if ctx.x_handle else ""
+    links = [
+        ("X", f"https://twitter.com/intent/tweet?text={q(title)}&url={q(url)}{via}", ICON_X),
+        ("WhatsApp", f"https://wa.me/?text={q(title + ' ' + url)}", ICON_WA),
+        ("Telegram", f"https://t.me/share/url?url={q(url)}&text={q(title)}", ICON_TG),
+    ]
+    out = "".join(
+        f'<a class="share-btn" href="{esc(href)}" rel="noopener nofollow" target="_blank" aria-label="Compartir en {name}">{icon}</a>'
+        for name, href, icon in links
+    )
+    out += (f'<button class="share-btn" type="button" data-copy="{esc(url)}" aria-label="Copiar enlace" hidden>{ICON_LINK}'
+            f'<span class="copied" aria-live="polite"></span></button>')
+    return f'<div class="share"><span class="muted small">Compartir</span>{out}</div>'
+
+
 def page_article(ctx: Ctx, a: Article) -> Page:
-    page = Page(f"noticias/{a.slug}/", a.title, a.lead, "", nav="noticias", og_type="article")
+    page = Page(f"noticias/{a.slug}/", a.title, a.lead, "", nav="noticias", og_type="article",
+                crumbs=[("Noticias", "noticias/"), (a.title, f"noticias/{a.slug}/")], published=a.date)
+    url = f"{ctx.base}/noticias/{a.slug}/"
     body = "".join(f"<p>{esc(par)}</p>" for par in a.body)
     sources = "".join(f'<li><a href="{esc(u)}" rel="noopener" target="_blank">{esc(n)}</a></li>' for n, u in a.sources)
+    others = [o for o in ctx.articles if o.slug != a.slug]
+    related = sorted(others, key=lambda o: (o.tag != a.tag, -o.date.timestamp()))[:3]
+    related_html = (f'<section>{section_head("Sigue leyendo", "Más noticias")}'
+                    f'<div class="grid-3">{"".join(article_card(page, o) for o in related)}</div></section>') if related else ""
+    cta = social_buttons(ctx)
     page.body = f"""
 <nav class="crumbs" aria-label="Migas"><a href="{page.rel('noticias/')}">Noticias</a> / <span>{esc(a.tag)}</span></nav>
 <article class="article">
   <header><span class="chip">{esc(a.tag)}</span><h1>{esc(a.title)}</h1><p class="lead">{esc(a.lead)}</p>
-  <p class="meta">{time_tag(a.date, long=True)} · NEXORIDA VI</p></header>
+  <p class="meta">{time_tag(a.date, long=True)} · {reading_minutes(a)} min de lectura · NEXORIDA VI</p>
+  {share_links(ctx, url, a.title)}</header>
   <div class="card prose">{body}
   {f'<h2>Fuentes</h2><ul>{sources}</ul>' if sources else ''}</div>
+  {f'<div class="card article-cta"><div><b>¿Quieres enterarte antes que nadie?</b><p class="muted small">Avisamos al momento de cada novedad de GTA VI en PC.</p></div><div class="cta-row">{cta}</div></div>' if cta else ''}
 </article>
+{related_html}
 """
     page.jsonld = [{
-        "@context": "https://schema.org", "@type": "NewsArticle", "headline": a.title, "description": a.lead,
-        "datePublished": a.date.isoformat(), "inLanguage": "es",
-        "author": {"@type": "Organization", "name": ctx.site["nombre"]},
-        "publisher": {"@type": "Organization", "name": ctx.site["nombre"]},
-        "mainEntityOfPage": f"{ctx.base}/noticias/{a.slug}/",
+        "@context": "https://schema.org", "@type": "NewsArticle", "headline": a.title[:110], "description": a.lead,
+        "datePublished": a.date.isoformat(), "dateModified": a.date.isoformat(), "inLanguage": "es",
+        "image": [f"{ctx.base}/static/og.png"],
+        "author": {"@type": "Organization", "name": ctx.site["nombre"], "url": ctx.base + "/"},
+        "publisher": {"@type": "Organization", "name": ctx.site["nombre"],
+                      "logo": {"@type": "ImageObject", "url": f"{ctx.base}/static/icon-512.png"}},
+        "mainEntityOfPage": url,
     }]
     return page
 
@@ -588,7 +778,7 @@ def page_security(ctx: Ctx) -> Page:
     t = ctx.tracker
     page = Page("seguridad/", "Estafas de GTA VI para PC: cómo detectarlas",
                 "No existe ninguna descarga de GTA VI para PC. Los instaladores, cracks y vídeos virales son estafas o malware. Cómo reconocerlos.",
-                "", nav="seguridad")
+                "", nav="seguridad", crumbs=[("Seguridad", "seguridad/")])
     flagged = "".join(
         f'<li class="card"><h3>{esc(title)}</h3><p>{esc(text)}</p>{f"<span class=\"chip chip-warn\">{esc(label)}</span>" if label else ""}</li>'
         for title, text, label in t.flagged
@@ -627,9 +817,9 @@ def page_security(ctx: Ctx) -> Page:
 
 def page_requisitos(ctx: Ctx, radar: dict) -> Page:
     t = ctx.tracker
-    page = Page("requisitos-gta-6-pc/", "Requisitos de GTA VI para PC: lo que se sabe",
+    page = Page("requisitos-gta-6-pc/", "Requisitos de GTA 6 para PC: lo que se sabe",
                 "Rockstar no ha publicado los requisitos de GTA VI para PC. Qué se sabe, qué es estimación y qué hardware usan los ports.",
-                "", nav="requisitos")
+                "", nav="requisitos", crumbs=[("Requisitos", "requisitos-gta-6-pc/")])
     alive = [p for p in t.projects if p.tier == "tracked" and not p.nuked and p.playable]
     amd = sum(1 for p in alive if "AMD" in p.gpu)
     nv = sum(1 for p in alive if "NVIDIA" in p.gpu)
@@ -651,7 +841,7 @@ def page_requisitos(ctx: Ctx, radar: dict) -> Page:
   <li>Cuando se anuncien, los tendrás aquí y en el <a href="{page.rel('gta-6-pc-fecha-de-salida/')}">radar del PC</a>.</li></ul></div>
   <div class="card"><p class="kicker">De los ports · no oficial</p><h2>Qué gráficas usan los ports</h2>
   <p>De los {len(alive)} ports que ya son jugables, {amd} funcionan con gráficas AMD y {nv} con NVIDIA.</p>
-  <dl class="facts facts-col"><div><dt>Mejor en AMD</dt><dd>{best(best_amd)}</dd></div><div><dt>Mejor en NVIDIA</dt><dd>{best(best_nv)}</dd></div></dl>
+  <dl class="facts facts-col"><div><dt>Mayor puntuación con AMD</dt><dd>{best(best_amd)}</dd></div><div><dt>Mayor puntuación con NVIDIA</dt><dd>{best(best_nv)}</dd></div></dl>
   <p class="small muted">Los ports no reflejan cómo irá la versión oficial: traducen un juego hecho para Xbox y todavía van muy lentos.</p></div>
 </section>
 """
@@ -660,7 +850,8 @@ def page_requisitos(ctx: Ctx, radar: dict) -> Page:
 
 def page_about(ctx: Ctx) -> Page:
     page = Page("acerca/", "Quiénes somos y aviso legal",
-                "NEXORIDA VI es una web de fans en español sobre GTA VI en PC. Fuentes, política de enlaces y aviso legal.", "")
+                "NEXORIDA VI es una web de fans en español sobre GTA VI en PC. Fuentes, política de enlaces y aviso legal.", "",
+                crumbs=[("Quiénes somos", "acerca/")])
     page.body = f"""
 <section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p><h1>Quiénes somos</h1>
 <p class="lead">Una comunidad en español que sigue la llegada de GTA VI a PC: la versión oficial y los proyectos de la comunidad, con datos verificados y sin humo.</p></section>

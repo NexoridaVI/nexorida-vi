@@ -13,6 +13,14 @@ Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
   - `noticias.json`: noticias en español, cada una con sus fuentes.
 - GitHub Actions (`.github/workflows/deploy.yml`) pasa las pruebas, genera la web y la publica en GitHub Pages en cada cambio y cada hora. Si PortWatch no responde, no se publica nada y sigue online la versión anterior.
 
+## Qué genera además de las páginas
+
+- `sitemap.xml` (con la fecha real de cada noticia), `feed.xml` (RSS con enlace Atom), `robots.txt`.
+- `manifest.webmanifest` e iconos `static/icon-192.png` / `icon-512.png`: la web se puede instalar en el móvil.
+- `data/estado.json`: resumen público (líder, top 10, contadores) para el bot u otras webs.
+- Al terminar, `build.py` comprueba que ningún enlace interno ni `#ancla` esté roto; si lo hay, falla y no se publica.
+- `build.py` solo borra una carpeta de salida vacía o creada por él mismo (lleva el archivo `.nexorida-build`).
+
 ## Reglas de contenido
 
 - Nunca se enlazan repositorios de ports, vídeos, pruebas, descargas ni material filtrado. `web/data.py` solo deja pasar enlaces a portwatch-vi.xyz y fuentes escritas a mano, y bloquea GitHub, Mega, Rumble y similares.
@@ -26,7 +34,7 @@ python -I -m unittest discover -s tests
 python -I -m http.server 8790 --bind 127.0.0.1 --directory _site
 ```
 
-Sin red: `python -I build.py --tracker tests/fixtures/tracker.json`.
+Sin red: `python -I build.py --tracker tests/fixtures/tracker.json --out <carpeta temporal>`.
 
 ## Añadir una noticia
 
