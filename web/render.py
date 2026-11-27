@@ -1,4 +1,4 @@
-"""Plantillas HTML de NEXORIA VI. Todo texto que entra aquí se escapa con esc()."""
+"""Plantillas HTML de NEXORIDA VI. Todo texto que entra aquí se escapa con esc()."""
 from __future__ import annotations
 
 import html
@@ -155,7 +155,7 @@ def layout(ctx: Ctx, page: Page) -> str:
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIA <b>VI</b></span></a>
+    <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIDA <b>VI</b></span></a>
     <nav class="nav" aria-label="Principal">{nav}</nav>
     <div class="topbar-cta">{live_pill(ctx)}{social_buttons(ctx, "btn-sm")}</div>
   </div>
@@ -166,7 +166,7 @@ def layout(ctx: Ctx, page: Page) -> str:
 <footer class="footer">
   <div class="wrap footer-in">
     <div>
-      <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIA <b>VI</b></span></a>
+      <a class="brand" href="{page.rel('')}">{LOGO}<span>NEXORIDA <b>VI</b></span></a>
       <p class="muted">{esc(ctx.site['lema'])}. Web de fans, no afiliada a Rockstar Games ni a Take-Two Interactive.
       Grand Theft Auto y GTA son marcas de sus propietarios.</p>
       <p class="muted small">No enlazamos ni alojamos descargas, ejecutables, repositorios de ports ni material filtrado.
@@ -350,7 +350,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
 </section>
 
 <section>
-  {section_head("NEXORIA VI", "Últimas noticias", (page.rel("noticias/"), "Todas las noticias"))}
+  {section_head("NEXORIDA VI", "Últimas noticias", (page.rel("noticias/"), "Todas las noticias"))}
   <div class="grid-3">{news}</div>
 </section>
 
@@ -542,7 +542,7 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 <section class="card prose">
   <p>{esc(p.verification_es)}.{' Las cifras las publica el propio proyecto y PortWatch no las ha comprobado.' if not p.verified else ''}</p>
   {based}
-  <p class="small muted">NEXORIA VI no enlaza el código, los vídeos ni las pruebas de ningún port. La ficha completa, en inglés, está en
+  <p class="small muted">NEXORIDA VI no enlaza el código, los vídeos ni las pruebas de ningún port. La ficha completa, en inglés, está en
   <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>.</p>
 </section>
 """
@@ -553,7 +553,7 @@ def page_news_index(ctx: Ctx, articles: list[Article]) -> Page:
     page = Page("noticias/", "Noticias de GTA VI en PC", "Noticias de GTA VI para PC y de la escena de los ports, en español y con fuentes.",
                 "", nav="noticias")
     page.body = f"""
-<section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIA VI</p>
+<section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p>
 <h1>Noticias de <span class="grad">GTA VI en PC</span></h1>
 <p class="lead">Lo importante de la versión de PC y de los ports, resumido en español y siempre con su fuente.</p></section>
 <section><div class="grid-3">{"".join(article_card(page, a) for a in articles)}</div></section>
@@ -569,7 +569,7 @@ def page_article(ctx: Ctx, a: Article) -> Page:
 <nav class="crumbs" aria-label="Migas"><a href="{page.rel('noticias/')}">Noticias</a> / <span>{esc(a.tag)}</span></nav>
 <article class="article">
   <header><span class="chip">{esc(a.tag)}</span><h1>{esc(a.title)}</h1><p class="lead">{esc(a.lead)}</p>
-  <p class="meta">{time_tag(a.date, long=True)} · NEXORIA VI</p></header>
+  <p class="meta">{time_tag(a.date, long=True)} · NEXORIDA VI</p></header>
   <div class="card prose">{body}
   {f'<h2>Fuentes</h2><ul>{sources}</ul>' if sources else ''}</div>
 </article>
@@ -660,9 +660,9 @@ def page_requisitos(ctx: Ctx, radar: dict) -> Page:
 
 def page_about(ctx: Ctx) -> Page:
     page = Page("acerca/", "Quiénes somos y aviso legal",
-                "NEXORIA VI es una web de fans en español sobre GTA VI en PC. Fuentes, política de enlaces y aviso legal.", "")
+                "NEXORIDA VI es una web de fans en español sobre GTA VI en PC. Fuentes, política de enlaces y aviso legal.", "")
     page.body = f"""
-<section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIA VI</p><h1>Quiénes somos</h1>
+<section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p><h1>Quiénes somos</h1>
 <p class="lead">Una comunidad en español que sigue la llegada de GTA VI a PC: la versión oficial y los proyectos de la comunidad, con datos verificados y sin humo.</p></section>
 <section class="card prose">
 <h2>Nuestras reglas</h2>
@@ -673,7 +673,7 @@ def page_about(ctx: Ctx) -> Page:
 <p>Los datos de los ports vienen de <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>, que verifica los proyectos y publica su metodología.
 Las noticias sobre la versión oficial citan a cada medio en su artículo.</p>
 <h2>Aviso legal</h2>
-<p>NEXORIA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.
+<p>NEXORIDA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.
 Si eres titular de derechos y crees que algún contenido de esta web te afecta, escríbenos por X y lo revisaremos.</p>
 <p>Esta web no usa cookies ni analítica.</p>
 </section>

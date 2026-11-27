@@ -8,7 +8,7 @@
     "cuerpo": [
       "Hasta ahora, todas las builds que sigue PortWatch VI eran de un solo jugador. El jueves por la noche, el grupo de TeK publicó un vídeo con varios personajes y vehículos a la vez en el mundo abierto y chat de voz por proximidad: oyes a los jugadores que tienes cerca.",
       "Según PortWatch VI, el vídeo es real y la build va a unos 25-30 fotogramas por segundo estables. Es una bifurcación privada de la build de CGBJ, que se basa en VIctory y XCL y ronda los 25 fps en el modo de un jugador.",
-      "El propio grupo dice que acaba de empezar con el multijugador. Es una build privada: no hay código público ni nada que descargar, y NEXORIA VI no enlaza el vídeo."
+      "El propio grupo dice que acaba de empezar con el multijugador. Es una build privada: no hay código público ni nada que descargar, y NEXORIDA VI no enlaza el vídeo."
     ],
     "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-26-multiplayer-running.html"}]
   },
@@ -47,7 +47,7 @@
     "cuerpo": [
       "La primera mitad es una escalera. El trabajo previo llena hasta el 10 %. Después vienen que el ejecutable arranque (10 %), los primeros fotogramas (20 %), el menú principal (30 %), entrar en el mundo (40 %) y que sea jugable (50 %), es decir, que puedas controlar a un personaje.",
       "La segunda mitad suma cuatro apartados a la vez: cuánto de la historia se puede jugar (35 %), lo bien que se ve (25 %), el rendimiento, donde 30 fps es el máximo (20 %), y lo poco que se cuelga (20 %).",
-      "Por eso un proyecto con un 60 % no tiene «el 60 % del juego funcionando»: significa que es jugable y que va mejorando en esos cuatro apartados. En NEXORIA VI usamos exactamente la misma fórmula para que los números coincidan."
+      "Por eso un proyecto con un 60 % no tiene «el 60 % del juego funcionando»: significa que es jugable y que va mejorando en esos cuatro apartados. En NEXORIDA VI usamos exactamente la misma fórmula para que los números coincidan."
     ],
     "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-24-new-progress-scale.html"}]
   },

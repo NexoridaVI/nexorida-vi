@@ -1,4 +1,4 @@
-// NEXORIA VI · lo único dinámico: «Actualizado hace X» y el contador de días.
+// NEXORIDA VI · lo único dinámico: «Actualizado hace X» y el contador de días.
 (function () {
   function hace(s) {
     if (s < 60) return "hace unos segundos";

@@ -1,6 +1,6 @@
 """Puntuación de PortWatch VI.
 
-Copia fiel de https://portwatch-vi.xyz/assets/js/scoring.js (la misma que usa nexoria-bot),
+Copia fiel de https://portwatch-vi.xyz/assets/js/scoring.js (la misma que usa nexorida-bot),
 para que los porcentajes de la web coincidan con los de PortWatch. Solo funciones puras:
 sin red y sin dependencias.
 """

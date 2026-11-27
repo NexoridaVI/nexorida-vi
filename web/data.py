@@ -18,7 +18,7 @@ from . import scoring as sc
 
 PORTWATCH = "https://portwatch-vi.xyz/"
 TRACKER_URL = PORTWATCH + "data/tracker.json"
-USER_AGENT = "NexoriaWeb/1.0 (+static site generator)"
+USER_AGENT = "NexoridaWeb/1.0 (+static site generator)"
 MAX_BYTES = 5 * 1024 * 1024
 
 MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]

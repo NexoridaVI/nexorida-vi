@@ -1,4 +1,4 @@
-"""Genera la web estática de NEXORIA VI en _site/.
+"""Genera la web estática de NEXORIDA VI en _site/.
 
     python -I build.py                       # descarga tracker.json de PortWatch en vivo
     python -I build.py --tracker datos.json  # usa un archivo local (pruebas, sin red)
@@ -87,7 +87,7 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Genera la web de NEXORIA VI")
+    ap = argparse.ArgumentParser(description="Genera la web de NEXORIDA VI")
     ap.add_argument("--out", default=str(ROOT / "_site"))
     ap.add_argument("--tracker", help="tracker.json local en vez de descargarlo")
     args = ap.parse_args()

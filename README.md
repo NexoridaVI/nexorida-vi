@@ -1,4 +1,4 @@
-# NEXORIA VI · web
+# NEXORIDA VI · web
 
 Web estática en español sobre GTA VI en PC: el radar de la versión oficial y la clasificación de los ports de la comunidad.
 Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
