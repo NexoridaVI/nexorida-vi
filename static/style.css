@@ -346,6 +346,24 @@ a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
   .rm-list span { font-size: .84rem; color: var(--muted); }
 }
 
+/* ---------- historial por port */
+.delta { display: inline-block; margin-left: 8px; font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+.delta.up { color: var(--green); background: rgba(52, 211, 153, .12); }
+.delta.down { color: var(--red); background: rgba(251, 113, 133, .12); }
+.history-split { grid-template-columns: 1.4fr 1fr; align-items: start; }
+.project-chart { margin: 0; }
+.chart .ln-step { stroke: url(#pl); stroke-width: 2.5; }
+.events { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
+.events li { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.events li:first-child { border-top: 0; }
+.events i { grid-row: 1 / 3; font-style: normal; font-size: .8rem; font-weight: 800; line-height: 1.6; text-align: center; }
+.events .up i { color: var(--green); }
+.events .down i { color: var(--red); }
+.events span { font-weight: 600; }
+.events time { font-size: .8rem; color: var(--muted); }
+@media (max-width: 960px) { .history-split { grid-template-columns: 1fr; } }
+
 /* ---------- artículo: compartir y llamada a la acción */
 .share { display: flex; align-items: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .share-btn { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; cursor: pointer;

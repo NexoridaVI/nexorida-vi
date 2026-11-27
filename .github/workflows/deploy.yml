@@ -19,18 +19,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # para guardar el historial por port en la rama «datos»
     steps:
       - uses: actions/checkout@v4
+      - name: Historial por port (rama datos)
+        uses: actions/checkout@v4
+        with:
+          ref: datos
+          path: datos
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Pruebas
         run: python -I -m unittest discover -s tests
       - name: Generar la web
-        run: python -I build.py --out _site
+        run: python -I build.py --out _site --historial datos/historial.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Guardar el historial si ha cambiado
+        working-directory: datos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historial.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios en el historial."
+          else
+            git commit -m "Historial: foto de $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push origin HEAD:datos
+          fi
 
   deploy:
     needs: build

@@ -26,6 +26,7 @@ MARKER = ".nexorida-build"
 sys.path.insert(0, str(ROOT))
 
 from web import data as d  # noqa: E402
+from web import history as h  # noqa: E402
 from web import render as r  # noqa: E402
 
 
@@ -106,7 +107,9 @@ def _public_project(project: d.Project) -> dict:
     }
 
 
-def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None) -> list[str]:
+def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None,
+          history_path: Path | None = None) -> list[str]:
+    """history_path: historial por port (JSON). Si se da, se le añade la foto de ahora y se guarda en el mismo sitio."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
@@ -115,7 +118,9 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     articles = d.load_articles(ROOT / "content" / "noticias.json")
     raw = d.load_tracker_file(tracker_path) if tracker_path else d.fetch_tracker()
     tracker = d.build_tracker(raw)
-    ctx = r.Ctx(site=site, built=now, tracker=tracker)
+    hist = h.load(history_path)
+    added = h.merge(hist, tracker)
+    ctx = r.Ctx(site=site, built=now, tracker=tracker, history=hist)
 
     pages = [
         r.page_home(ctx, radar, articles),
@@ -215,6 +220,10 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
         json.dumps(status, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
     check_internal_links(out, base)
+    # El historial también se publica (sin ninguna URL) y solo se guarda si la web se ha generado entera.
+    h.save(hist, out / "data" / "historial.json")
+    if history_path and added:
+        h.save(hist, Path(history_path))
     return paths
 
 
@@ -222,8 +231,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Genera la web de NEXORIDA VI")
     ap.add_argument("--out", default=str(ROOT / "_site"))
     ap.add_argument("--tracker", help="tracker.json local en vez de descargarlo")
+    ap.add_argument("--historial", help="historial por port: se lee, se le añade la foto de ahora y se guarda")
     args = ap.parse_args()
-    paths = build(Path(args.out), Path(args.tracker) if args.tracker else None)
+    paths = build(Path(args.out), Path(args.tracker) if args.tracker else None,
+                  history_path=Path(args.historial) if args.historial else None)
     print(f"OK: {len(paths)} páginas en {args.out}")
     return 0
 

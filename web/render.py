@@ -8,6 +8,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from . import history as hist_mod
 from .data import (PORTWATCH, Article, Project, Tracker, fecha_corta, fecha_larga, parse_dt, pct,
                    safe_social_url, safe_source_url)
 
@@ -24,6 +25,7 @@ class Ctx:
     # Las rellenan page_home()/page_news_index(), que build.py llama antes de maquetar ninguna página:
     # sirven para la franja de «Última hora» y las noticias relacionadas.
     articles: list[Article] = field(default_factory=list)
+    history: dict = field(default_factory=dict)   # historial por port (web/history.py)
 
     @property
     def base(self) -> str:
@@ -312,8 +314,20 @@ def history_chart(history: list[dict]) -> str:
 </figure>"""
 
 
+def delta_badge(ctx: "Ctx | None", p: Project) -> str:
+    if not ctx or not ctx.history:
+        return ""
+    dv = hist_mod.delta(ctx.history, p.id, ctx.built)
+    if dv is None or abs(dv) < 0.1:
+        return ""
+    up = dv > 0
+    txt = ("+" if up else "−") + f"{abs(dv):.1f}".replace(".", ",")
+    return (f'<span class="delta {"up" if up else "down"}" title="Cambio en las últimas 24 horas">'
+            f'{"▲" if up else "▼"} {txt}<span class="sr-only"> puntos en 24 horas</span></span>')
+
+
 def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit: int | None = None,
-                  tools: str | None = None, caption: str = "Clasificación de ports") -> str:
+                  tools: str | None = None, caption: str = "Clasificación de ports", ctx: "Ctx | None" = None) -> str:
     """Tabla de clasificación. Con tools='id' añade filtros y orden (static/app.js); sin JS se ve igual, sin filtros."""
     rows = rows[:limit] if limit else rows
     trs = []
@@ -325,7 +339,7 @@ def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit
             f'data-fps="{(p.fps or 0):.1f}" data-rank="{p.rank or 999}">{rank}'
             f'<td data-label="Proyecto"><a class="pname" href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a>'
             f'<span class="sub">{esc(p.reached_es)}{" · " + esc(", ".join(p.gpu)) if p.gpu else ""}</span></td>'
-            f'<td class="sc" data-label="Progreso"><b>{esc(pct(p.score))}</b>{scorebar(p.score)}</td>'
+            f'<td class="sc" data-label="Progreso"><b>{esc(pct(p.score))}</b>{delta_badge(ctx, p)}{scorebar(p.score)}</td>'
             f'<td class="num" data-label="FPS">{esc(fmt_fps(p.fps))}</td><td data-label="Estado">{badge_verified(p)}</td></tr>'
         )
     head = '<th scope="col" data-sort="rank" aria-sort="ascending">#</th>' if show_rank else ""
@@ -424,6 +438,103 @@ def radar_roadmap(ctx: Ctx, radar: dict, prec: list[dict]) -> str:
 </section>"""
 
 
+STAGE_ES = {"groundwork": "Trabajo previo", "loads": "El ejecutable arranca", "boots": "Primeros fotogramas",
+            "menu": "Menú principal", "world": "Dentro del mundo", "playable": "Jugable", "complete": "Completo"}
+
+
+def fecha_hora(dt: datetime) -> str:
+    return f"{fecha_corta(dt)}, {dt:%H:%M} UTC"
+
+
+def project_chart(pts: list[dict], now: datetime) -> str:
+    """Gráfica escalonada del % de PortWatch en el tiempo (cada valor se mantiene hasta el siguiente cambio)."""
+    W, H, L, R, T, B = 640, 210, 34, 14, 12, 28
+    times = [parse_dt(p["t"]) for p in pts]
+    t0, t1 = times[0], max(now, times[-1])
+    span = max((t1 - t0).total_seconds(), 3600)
+
+    def x(t):
+        return L + (t - t0).total_seconds() / span * (W - L - R)
+
+    def y(v):
+        return T + (100 - v) * (H - T - B) / 100
+
+    path = f"M{x(times[0]):.1f},{y(pts[0]['s']):.1f}"
+    for t, p in zip(times[1:], pts[1:]):
+        path += f" H{x(t):.1f} V{y(p['s']):.1f}"
+    path += f" H{x(t1):.1f}"
+    area = path + f" V{y(0):.1f} H{x(times[0]):.1f} Z"
+    grid = "".join(
+        f'<line x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="g{" g50" if v == 50 else ""}"/>'
+        f'<text x="{L - 6}" y="{y(v) + 4:.1f}" class="ax" text-anchor="end">{v}</text>'
+        for v in (0, 25, 50, 75, 100)
+    )
+    days, d = [], t0.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    while d <= t1:
+        days.append(d)
+        d += timedelta(days=1)
+    step = max(1, -(-len(days) // 7))  # como mucho 7 marcas en el eje
+    ticks = "".join(f'<text x="{x(dd):.1f}" y="{H - 8}" class="ax" text-anchor="middle">{dd.day}/{dd.month}</text>'
+                    for dd in days[::step])
+    dots = "".join(
+        f'<circle cx="{x(t):.1f}" cy="{y(p["s"]):.1f}" r="3.5"><title>{esc(fecha_hora(t))}: {esc(pct(p["s"]))}'
+        f'{" · " + esc(fmt_fps(p["f"])) if p.get("f") else ""} · {esc(STAGE_ES.get(p["e"], p["e"]))}</title></circle>'
+        for t, p in zip(times, pts)
+    )
+    first, last = pts[0], pts[-1]
+    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="De {esc(pct(first["s"]))} el {esc(fecha_corta(times[0]))} '
+            f'a {esc(pct(last["s"]))} ahora">'
+            '<defs><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".45"/>'
+            '<stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>'
+            '<linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/>'
+            '<stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs>'
+            f'{grid}{ticks}<path d="{area}" fill="url(#pa)"/><path d="{path}" class="ln ln-step"/><g class="dots">{dots}</g></svg>')
+
+
+def event_text(e: dict) -> tuple[str, str]:
+    """(icono, texto) de un cambio destacado del historial."""
+    k = e["kind"]
+    if k == "fase":
+        return ("▲" if e["up"] else "▼"), f"{'Sube a' if e['up'] else 'Baja a'} «{STAGE_ES.get(e['to'], e['to'])}»"
+    if k == "verificado":
+        return "✓", "PortWatch lo verifica"
+    if k == "puesto":
+        return ("▲" if e["up"] else "▼"), f"{'Sube' if e['up'] else 'Baja'} al puesto #{e['to']} (antes #{e['from']})"
+    return ("▲" if e["up"] else "▼"), f"{pct(e['from'])} → {pct(e['to'])}"
+
+
+def project_history(ctx: Ctx, p: Project) -> str:
+    pts = hist_mod.points(ctx.history, p.id)
+    if len(pts) < 2:
+        return ('<section class="card history"><p class="kicker">Historial</p>'
+                '<p class="muted">Todavía no hay cambios registrados para este proyecto. Guardamos una foto cada vez que '
+                'PortWatch actualiza sus cifras, así que su evolución aparecerá aquí.</p></section>')
+    evs = hist_mod.events(ctx.history, p.id)
+    items = "".join(
+        f'<li class="{"up" if e.get("up", True) else "down"}"><i aria-hidden="true">{icon}</i><span>{esc(text)}</span>'
+        f'<time datetime="{e["t"].isoformat()}">{esc(fecha_hora(e["t"]))}</time></li>'
+        for e in evs for icon, text in [event_text(e)]
+    )
+    dv = hist_mod.delta(ctx.history, p.id, ctx.built)
+    since = parse_dt(pts[0]["t"])
+    resumen = f"Desde el {fecha_corta(since)}: de {pct(pts[0]['s'])} a {pct(pts[-1]['s'])}"
+    if dv:
+        resumen += f" · últimas 24 h: {'+' if dv > 0 else '−'}{abs(dv):.1f} puntos".replace(".", ",")
+    events_html = f'<ol class="events">{items}</ol>' if items else '<p class="muted">Sin cambios destacados todavía.</p>'
+    return f"""<section class="split history-split">
+  <figure class="card chart project-chart">
+    <figcaption><b>Evolución</b><span class="muted"> · % en la escala de PortWatch</span></figcaption>
+    {project_chart(pts, ctx.built)}
+    <p class="small muted">{esc(resumen)}.</p>
+  </figure>
+  <div class="card history">
+    <p class="kicker">Últimos cambios</p>
+    {events_html}
+    <p class="small muted">Registro de NEXORIDA VI con los datos de PortWatch VI. Solo se apunta cuando algo cambia.</p>
+  </div>
+</section>"""
+
+
 # ---------------------------------------------------------------- páginas
 
 
@@ -481,7 +592,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
 
 <section>
   {section_head("La escena de los ports", "Clasificación de PortWatch VI", (page.rel("ports/"), "Ver todos"))}
-  {ranking_table(page, t.ranking, limit=5)}
+  {ranking_table(page, t.ranking, limit=5, ctx=ctx)}
   <p class="small muted note">El % mide lo cerca que está cada proyecto de jugar GTA VI entero en PC (jugable = 50 %), con la fórmula pública de PortWatch VI. No son versiones oficiales y aquí no se enlaza ninguna.</p>
 </section>
 
@@ -592,7 +703,7 @@ def page_ports(ctx: Ctx) -> Page:
                 "fps y verificación. En español, sin enlaces a descargas.", "", nav="ports",
                 crumbs=[("Ports", "ports/")])
     private = (ranking_table(page, sorted(t.private, key=lambda p: -p.score), show_rank=False,
-                             caption="Builds privadas de GTA VI para PC") if t.private else "")
+                             caption="Builds privadas de GTA VI para PC", ctx=ctx) if t.private else "")
     nuked = "".join(
         f'<li><a href="{page.rel("ports/" + p.slug + "/")}">{esc(p.name)}</a><span class="meta">{"retirado el " + time_tag(p.nuked_at) if p.nuked_at else "retirado, sin fecha"}</span></li>'
         for p in t.nuked
@@ -607,7 +718,7 @@ def page_ports(ctx: Ctx) -> Page:
 
 <section>
   {section_head("Código público", "Clasificación pública de PortWatch VI")}
-  {ranking_table(page, t.ranking, tools="tabla-ports", caption="Clasificación pública de ports de GTA VI para PC")}
+  {ranking_table(page, t.ranking, tools="tabla-ports", caption="Clasificación pública de ports de GTA VI para PC", ctx=ctx)}
 </section>
 
 {history_chart(t.history)}
@@ -686,6 +797,7 @@ def page_project(ctx: Ctx, p: Project) -> Page:
   </div>
   {quality or '<div class="card"><p class="kicker">Calidad</p><p class="muted">La historia, los gráficos y la estabilidad solo se puntúan cuando el proyecto llega a jugable.</p></div>'}
 </section>
+{project_history(ctx, p)}
 <section class="card prose">
   <p>{esc(p.verification_es)}.{' Las cifras las publica el propio proyecto y PortWatch no las ha comprobado.' if not p.verified else ''}</p>
   {based}

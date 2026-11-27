@@ -21,6 +21,15 @@ Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
 - Al terminar, `build.py` comprueba que ningún enlace interno ni `#ancla` esté roto; si lo hay, falla y no se publica.
 - `build.py` solo borra una carpeta de salida vacía o creada por él mismo (lleva el archivo `.nexorida-build`).
 
+## Historial por port
+
+- Cada generación añade una «foto» de cada proyecto a `historial.json` solo si sus cifras han cambiado (`web/history.py`).
+- En GitHub el historial vive en la rama `datos`: el workflow la lee, añade la foto, publica la web y la vuelve a guardar.
+- Con él salen la gráfica de evolución y la lista de cambios en cada ficha, y los ▲▼ de las últimas 24 h en la clasificación.
+- También se publica en `data/historial.json`.
+- Relleno inicial (desde el 24 nov 2026, cuando PortWatch estrenó su escala actual): `python -I tools/seed_history.py`.
+- En local: `python -I build.py --historial <ruta a historial.json>`; sin `--historial` la web sale sin historial.
+
 ## Reglas de contenido
 
 - Nunca se enlazan repositorios de ports, vídeos, pruebas, descargas ni material filtrado. `web/data.py` solo deja pasar enlaces a portwatch-vi.xyz y fuentes escritas a mano, y bloquea GitHub, Mega, Rumble y similares.
