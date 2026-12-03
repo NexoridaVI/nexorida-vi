@@ -136,17 +136,22 @@ main > section { margin-block: 56px; }
 .hero h1 .grad { display: block; }
 /* Imagen de fondo solo detrás de la cabecera de la portada; el resto de la web mantiene el fondo de luces */
 .hero { position: relative; isolation: isolate; }
-.hero-bg { position: absolute; z-index: -1; top: -120px; bottom: -90px; left: 50%; width: 100vw; transform: translateX(-50%);
+.hero-bg { position: absolute; z-index: -1; top: -120px; bottom: -220px; left: 50%; width: 100vw; transform: translateX(-50%);
   pointer-events: none;
   background:
     linear-gradient(90deg, rgba(7, 6, 13, .94) 0%, rgba(7, 6, 13, .78) 30%, rgba(7, 6, 13, .25) 62%, rgba(7, 6, 13, .35) 100%),
-    linear-gradient(180deg, rgba(7, 6, 13, .55) 0%, rgba(7, 6, 13, 0) 22%, rgba(7, 6, 13, 0) 62%, #07060d 100%),
-    url("hero.jpg") center 40% / cover no-repeat; }
+    linear-gradient(180deg, rgba(7, 6, 13, .55) 0%, rgba(7, 6, 13, 0) 22%, rgba(7, 6, 13, 0) 55%, rgba(7, 6, 13, .55) 100%),
+    url("hero.jpg") center 40% / cover no-repeat;
+  /* La capa entera se vuelve transparente hacia abajo: se funde con las luces del fondo, sin corte */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .55) 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, .55) 74%, transparent 100%); }
 @media (max-width: 960px) {
-  .hero-bg { bottom: auto; height: 760px;
+  .hero-bg { bottom: auto; height: 860px;
     background:
-      linear-gradient(180deg, rgba(7, 6, 13, .70) 0%, rgba(7, 6, 13, .82) 45%, #07060d 100%),
-      url("hero-m.jpg") 62% 30% / cover no-repeat; }
+      linear-gradient(180deg, rgba(7, 6, 13, .70) 0%, rgba(7, 6, 13, .82) 45%, rgba(7, 6, 13, .6) 100%),
+      url("hero-m.jpg") 62% 30% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%); }
 }
 .lead { font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: #d5d1e6; max-width: 62ch; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
