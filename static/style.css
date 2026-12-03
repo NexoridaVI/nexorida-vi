@@ -26,8 +26,9 @@
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
-  font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip;
 }
+html { overflow-x: clip; }
 a { color: inherit; }
 img, svg { display: block; max-width: 100%; }
 h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; margin: 0 0 .5em; text-wrap: balance; }
@@ -133,6 +134,20 @@ a.card:hover { transform: translateY(-3px); border-color: var(--line-2); }
 main > section { margin-block: 56px; }
 .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: 24px; }
 .hero h1 .grad { display: block; }
+/* Imagen de fondo solo detrás de la cabecera de la portada; el resto de la web mantiene el fondo de luces */
+.hero { position: relative; isolation: isolate; }
+.hero-bg { position: absolute; z-index: -1; top: -120px; bottom: -90px; left: 50%; width: 100vw; transform: translateX(-50%);
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(7, 6, 13, .94) 0%, rgba(7, 6, 13, .78) 30%, rgba(7, 6, 13, .25) 62%, rgba(7, 6, 13, .35) 100%),
+    linear-gradient(180deg, rgba(7, 6, 13, .55) 0%, rgba(7, 6, 13, 0) 22%, rgba(7, 6, 13, 0) 62%, #07060d 100%),
+    url("hero.jpg") center 40% / cover no-repeat; }
+@media (max-width: 960px) {
+  .hero-bg { bottom: auto; height: 760px;
+    background:
+      linear-gradient(180deg, rgba(7, 6, 13, .70) 0%, rgba(7, 6, 13, .82) 45%, #07060d 100%),
+      url("hero-m.jpg") 62% 30% / cover no-repeat; }
+}
 .lead { font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: #d5d1e6; max-width: 62ch; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .hero-side { display: grid; gap: 16px; }
@@ -274,7 +289,7 @@ a.stat { text-decoration: none; transition: transform .2s ease, border-color .2s
 a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
 
 /* ---------- franja «Última hora» */
-.ticker { border-bottom: 1px solid var(--line);
+.ticker { position: relative; z-index: 3; border-bottom: 1px solid var(--line);
   background: linear-gradient(90deg, rgba(255, 79, 163, .14), rgba(139, 92, 246, .06) 45%, transparent); }
 .ticker-in { display: flex; align-items: center; gap: 14px; min-height: 42px; font-size: .9rem; }
 .ticker-tag { display: inline-flex; align-items: center; gap: 7px; flex: none; font-size: .72rem; font-weight: 800; letter-spacing: .12em;

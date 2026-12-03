@@ -773,6 +773,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
 
     body = f"""
 <section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-copy">
     <p class="kicker"><span class="dot"></span>Radar del PC · revisado {esc(fecha_corta(parse_dt(est['revisado'])))}</p>
     <h1>¿Cuándo sale GTA VI en PC? <span class="grad">{esc(est['titulo'])}.</span></h1>
