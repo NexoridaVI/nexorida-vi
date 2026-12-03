@@ -346,6 +346,39 @@ a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
   .rm-list span { font-size: .84rem; color: var(--muted); }
 }
 
+/* ---------- la carrera (PortWatch Lab) y «Últimos cambios» */
+.race-split { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.race-split .changes { margin-top: 74px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.lead-top .tags { margin-top: 0; justify-content: flex-end; }
+.tag-sm { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: var(--muted);
+  background: var(--glass-2); border: 1px solid var(--line); white-space: nowrap; }
+.tag-rt-on { color: #fde68a; border-color: rgba(251, 191, 36, .35); }
+.tag-amd { color: #fca5a5; border-color: rgba(248, 113, 113, .3); }
+.tag-nvidia { color: #a7f3d0; border-color: rgba(52, 211, 153, .3); }
+.tag-review { color: #fbbf24; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .45); }
+.review-note { color: #fde68a; background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .3);
+  border-radius: 12px; padding: 8px 12px; margin: 12px 0 0; }
+.rank.lab .sub { display: block; }
+.changes .ch-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; }
+.ch-list li { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.ch-list li:first-child { border-top: 0; }
+.ch-list i { grid-row: 1 / 3; font-style: normal; font-weight: 800; text-align: center; color: var(--muted); line-height: 1.5; }
+.ch-list .ch-lider i { color: var(--amber); }
+.ch-list .ch-entra i { color: var(--green); }
+.ch-list .ch-retirada i, .ch-list .ch-sale i { color: var(--red); }
+.ch-list .ch-noticia i { color: var(--cyan); }
+.ch-list a { text-decoration: none; font-weight: 600; }
+.ch-list a:hover { color: var(--pink); }
+.ch-list time { font-size: .76rem; color: var(--muted); }
+.removed-list li > span:first-child { display: grid; }
+.removed-list .sub { font-size: .82rem; color: var(--muted); font-weight: 400; }
+.big-num .delta { font-size: .9rem; vertical-align: middle; }
+@media (max-width: 960px) {
+  .race-split { grid-template-columns: 1fr; }
+  .race-split .changes { margin-top: 0; }
+}
+
 /* ---------- historial por port */
 .delta { display: inline-block; margin-left: 8px; font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums;
   padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
@@ -435,6 +468,9 @@ a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
   .rank td, .rank tbody th { border: 0; padding: 0; }
   .rank .rk { grid-row: 1 / 3; align-self: center; width: auto; font-size: 1.25rem; }
   .rank td[data-label="Proyecto"] { grid-column: 2; }
+  .rank td[data-label="Versión"] { grid-column: 2; }
+  .rank td[data-label="Probadores"] { grid-column: 2 / 4; text-align: left; font-size: .82rem; color: var(--muted); }
+  .rank td[data-label="Probadores"]::after { content: " probadores"; }
   .rank td[data-label="FPS"] { grid-column: 3; grid-row: 1; text-align: right; }
   .rank .sc { grid-column: 2 / 4; width: auto; }
   .rank td[data-label="Estado"] { grid-column: 2 / 4; }

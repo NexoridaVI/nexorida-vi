@@ -4,7 +4,8 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,9 +119,9 @@ class BuildTest(unittest.TestCase):
 
     def test_relative_links_and_404(self):
         ficha = (self.out / "ports" / "alpha" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="../../static/style.css"', ficha)
+        self.assertIn('href="../../static/style.css?v=', ficha)
         notfound = (self.out / "404.html").read_text(encoding="utf-8")
-        self.assertIn('href="https://nexoridavi.github.io/nexorida-vi/static/style.css"', notfound)
+        self.assertIn('href="https://nexoridavi.github.io/nexorida-vi/static/style.css?v=', notfound)
         self.assertIn('<meta name="robots" content="noindex">', notfound)
 
     def test_social_and_live_pill(self):
@@ -128,8 +129,8 @@ class BuildTest(unittest.TestCase):
         self.assertIn('href="https://discord.gg/nexoriavi"', home)
         self.assertIn('href="https://x.com/NEXORIAVI"', home)
         # La hora es la de los datos de los ports (campo 'updated' de PortWatch), no la de generación.
-        self.assertIn('data-updated="2026-11-26T22:07:44.715000+00:00"', home)
-        self.assertIn("<span>Actualizado <b>hace 11 h</b></span>", home)
+        self.assertIn('data-updated="2026-11-27T08:00:00+00:00"', home)  # último cambio real: hora de PortWatch Lab
+        self.assertIn("<span>Actualizado <b>hace 2 h</b></span>", home)
 
     def test_refuses_foreign_out_dir(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -139,12 +140,14 @@ class BuildTest(unittest.TestCase):
             self.assertTrue((Path(tmp) / "mis-fotos.txt").exists())
 
     def test_ticker_expires(self):
-        # La última noticia es del 26 nov: el 27 sale en «Última hora»; una semana después, ya no.
-        self.assertIn('class="ticker"', (self.out / "index.html").read_text(encoding="utf-8"))
+        # «Última hora» sale hasta 72 h después de la noticia más reciente y luego desaparece.
+        latest = max(dt for dt in (d.parse_dt(a["fecha"]) for a in json.loads(
+            (ROOT / "content" / "noticias.json").read_text(encoding="utf-8"))))
         with tempfile.TemporaryDirectory() as tmp:
-            later = datetime(2026, 12, 4, 0, 0, tzinfo=timezone.utc)
-            build.build(Path(tmp) / "s", FIXTURE, now=later)
-            self.assertNotIn('class="ticker"', (Path(tmp) / "s" / "index.html").read_text(encoding="utf-8"))
+            build.build(Path(tmp) / "a", FIXTURE, now=latest + timedelta(hours=1))
+            self.assertIn('class="ticker"', (Path(tmp) / "a" / "index.html").read_text(encoding="utf-8"))
+            build.build(Path(tmp) / "b", FIXTURE, now=latest + timedelta(days=4))
+            self.assertNotIn('class="ticker"', (Path(tmp) / "b" / "index.html").read_text(encoding="utf-8"))
 
     def test_sitemap_skips_404(self):
         sitemap = (self.out / "sitemap.xml").read_text(encoding="utf-8")

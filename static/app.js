@@ -68,11 +68,12 @@ document.addEventListener("DOMContentLoaded", function () {
       rows.forEach(function (r) {
         var ok = filter === "all" ||
           (filter === "verified" && r.getAttribute("data-verified") === "1") ||
-          (filter.indexOf("gpu:") === 0 && (" " + r.getAttribute("data-gpu") + " ").indexOf(" " + filter.slice(4) + " ") >= 0);
+          (filter.indexOf("gpu:") === 0 && (" " + r.getAttribute("data-gpu") + " ").indexOf(" " + filter.slice(4) + " ") >= 0) ||
+          (filter.indexOf("os:") === 0 && (" " + (r.getAttribute("data-os") || "") + " ").indexOf(" " + filter.slice(3) + " ") >= 0);
         r.hidden = !ok;
         if (ok) shown++;
       });
-      if (count) count.textContent = shown + " de " + rows.length + " proyectos";
+      if (count) count.textContent = shown + " de " + rows.length + (table.classList.contains("lab") ? " versiones" : " proyectos");
     }
     $$(".fchip", tools).forEach(function (chip) {
       chip.addEventListener("click", function () {

@@ -64,8 +64,14 @@ def _clean_point(p) -> dict | None:
     f = float(f) if isinstance(f, (int, float)) and not isinstance(f, bool) and math.isfinite(f) and f > 0 else None
     r = p.get("r")
     r = int(r) if isinstance(r, int) and not isinstance(r, bool) and r > 0 else None
-    return {"t": t.isoformat(), "s": round(float(s), 1), "f": f, "e": str(p.get("e") or "")[:20],
-            "v": 1 if p.get("v") else 0, "r": r}
+    out = {"t": t.isoformat(), "s": round(float(s), 1), "f": f, "e": str(p.get("e") or "")[:20],
+           "v": 1 if p.get("v") else 0, "r": r}
+    tp = p.get("p")
+    if isinstance(tp, int) and not isinstance(tp, bool) and tp >= 0:
+        out["p"] = tp
+    if p.get("m") in ("on", "off"):
+        out["m"] = p["m"]
+    return out
 
 
 def point_for(project, at: datetime) -> dict:
@@ -95,6 +101,88 @@ def merge(hist: dict, tracker: Tracker, at: datetime | None = None) -> int:
         del pts[:-MAX_POINTS]
         added += 1
     return added
+
+
+LAB_PREFIX = "lab:"
+LAB_FIELDS = ("s", "f", "e", "r")
+
+
+def lab_point(b, at: datetime) -> dict:
+    """Foto de una versión de PortWatch Lab. 'p' (probadores) se guarda pero no cuenta como cambio."""
+    return {"t": at.astimezone(timezone.utc).isoformat(), "s": round(b.score, 1), "f": round(b.fps, 1) if b.fps else None,
+            "e": b.reached or "", "v": 0, "r": b.rank, "p": b.testers, "m": b.rt or ""}
+
+
+def merge_lab(hist: dict, lab, at: datetime | None = None) -> int:
+    """Añade una foto de cada versión de la carrera (y de las que esperan, sin puesto) si sus cifras cambian.
+    Una versión que estaba en la carrera y ya no aparece recibe un punto sin puesto (r = None)."""
+    at = at or lab.updated
+    if at is None:
+        return 0
+    added = 0
+    present = set()
+
+    def put(key, name, new):
+        nonlocal added
+        entry = hist["proyectos"].setdefault(key, {"n": name, "p": []})
+        entry["n"] = name
+        pts = entry["p"]
+        if pts:
+            last = pts[-1]
+            if parse_dt(last["t"]) >= at or all(last.get(k) == new.get(k) for k in LAB_FIELDS):
+                return
+        pts.append(new)
+        del pts[:-MAX_POINTS]
+        added += 1
+
+    for b in lab.ranked:
+        key = LAB_PREFIX + b.id
+        present.add(key)
+        put(key, b.name, lab_point(b, at))
+    for w in lab.waiting:
+        key = LAB_PREFIX + w.id
+        present.add(key)
+        if key in hist["proyectos"] and hist["proyectos"][key]["p"]:
+            last = hist["proyectos"][key]["p"][-1]
+            if last.get("r") is not None:  # estaba en la carrera y ha bajado a «esperando»
+                put(key, w.name, {**last, "t": at.isoformat(), "r": None})
+    for key, entry in hist["proyectos"].items():
+        if key.startswith(LAB_PREFIX) and key not in present and entry["p"] and entry["p"][-1].get("r") is not None:
+            last = entry["p"][-1]
+            if parse_dt(last["t"]) < at:
+                entry["p"].append({**last, "t": at.isoformat(), "r": None})
+                added += 1
+    return added
+
+
+def lab_events(hist: dict, since: datetime, names: dict[str, str] | None = None) -> list[dict]:
+    """Cambios reales de la carrera desde `since`: nuevo líder, entradas y salidas, y saltos de 2 puntos o más."""
+    out = []
+    for key, entry in hist.get("proyectos", {}).items():
+        if not key.startswith(LAB_PREFIX):
+            continue
+        pts = entry["p"]
+        name = (names or {}).get(key, entry.get("n") or key[len(LAB_PREFIX):])
+        for prev, cur in zip(pts, pts[1:]):
+            t = parse_dt(cur["t"])
+            if t < since:
+                continue
+            base = {"t": t, "id": key[len(LAB_PREFIX):], "name": name}
+            if cur.get("r") == 1 and prev.get("r") != 1:
+                out.append({**base, "kind": "lider", "score": cur["s"]})
+            elif cur.get("r") and prev.get("r") is None:
+                out.append({**base, "kind": "entra", "rank": cur["r"], "score": cur["s"]})
+            elif cur.get("r") is None and prev.get("r") is not None:
+                out.append({**base, "kind": "sale"})
+            # Un salto solo cuenta en el mismo modo de RT (si cambia de modo, cambia la puntuación sin que mejore nada)
+            if cur.get("r") and prev.get("r") and cur.get("m") == prev.get("m") and abs(cur["s"] - prev["s"]) >= 2:
+                out.append({**base, "kind": "salto", "from": prev["s"], "to": cur["s"]})
+    return out
+
+
+def last_change(hist: dict) -> datetime | None:
+    ts = [parse_dt(e["p"][-1]["t"]) for e in hist.get("proyectos", {}).values() if e.get("p")]
+    return max(ts) if ts else None
 
 
 def save(hist: dict, path: Path) -> None:

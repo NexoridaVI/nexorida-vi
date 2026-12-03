@@ -21,6 +21,19 @@ Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
 - Al terminar, `build.py` comprueba que ningún enlace interno ni `#ancla` esté roto; si lo hay, falla y no se publica.
 - `build.py` solo borra una carpeta de salida vacía o creada por él mismo (lleva el archivo `.nexorida-build`).
 
+## La carrera (PortWatch Lab)
+
+- Desde el 30 nov 2026 la clasificación principal de PortWatch sale de PortWatch Lab: `data/community.json`, con informes
+  de la comunidad. `web/lab.py` reproduce sus reglas (25 probadores por modo de RT y fps, fidelidad y memoria medidos;
+  cuenta el mejor modo; las versiones de `nukedBuilds` salen de la carrera).
+- La evaluación manual antigua de `tracker.json` sigue en la página de ports como «En observación».
+- «Actualizado hace X» y el pie muestran el **último cambio real** de las cifras (el último punto del historial), no la hora
+  de generación ni el campo `updated` de PortWatch, que cambia aunque no cambie nada visible.
+- «Últimos cambios» sale solo de datos reales: eventos del historial de la carrera (nuevo líder, entradas, salidas y saltos de
+  2 puntos en el mismo modo de RT), las retiradas de `nukedBuilds` y nuestras noticias.
+- En local: `python -I build.py --tracker <tracker.json> --community <community.json>`; si junto al tracker hay un
+  `community.json`, se usa solo. Relleno del historial de la carrera: `python -I tools/seed_history.py --lab --since <fecha>`.
+
 ## Historial por port
 
 - Cada generación añade una «foto» de cada proyecto a `historial.json` solo si sus cifras han cambiado (`web/history.py`).

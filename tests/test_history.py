@@ -68,7 +68,7 @@ class HistoryTest(unittest.TestCase):
             out = Path(tmp) / "site"
             build.build(out, FIXTURE, now=T0 + timedelta(hours=1), history_path=hp)
             saved = json.loads(hp.read_text(encoding="utf-8"))
-            self.assertEqual(len(saved["proyectos"]), 5)
+            self.assertEqual(len(saved["proyectos"]), 7)  # 5 proyectos del tracker + 2 versiones del Lab
             published = (out / "data" / "historial.json").read_text(encoding="utf-8")
             self.assertNotIn("github", published.lower())
             # Segunda pasada sin cambios: el archivo no cambia

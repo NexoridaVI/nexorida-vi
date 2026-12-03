@@ -160,13 +160,14 @@ class QualityTest(unittest.TestCase):
         raw = (self.out / "data/estado.json").read_text(encoding="utf-8")
         self.assertNotIn("github.com", raw.lower())
         status = json.loads(raw)
-        self.assertEqual(set(status), {"updated", "lider", "top10", "contadores"})
-        self.assertEqual(status["updated"], "2026-11-26T22:07:44.715000+00:00")
-        self.assertEqual([entry["nombre"] for entry in status["top10"]], ["Alpha", "<script>alert(1)</script>"])  # el nombre raro del fixture prueba el escapado
+        self.assertEqual(set(status), {"updated", "ultimo_cambio", "lider", "top10", "contadores"})
+        self.assertEqual(status["updated"], "2026-11-27T08:00:00+00:00")  # hora de community.json (PortWatch Lab)
+        # La carrera del Lab: «cuatro» está retirada y «tres» no tiene probadores suficientes
+        self.assertEqual([entry["nombre"] for entry in status["top10"]], ["Uno", "Dos <b>raro</b>"])
         self.assertEqual(status["lider"], status["top10"][0])
         for entry in status["top10"]:
-            self.assertEqual(set(entry), {"nombre", "porcentaje", "fase", "fps", "verificado"})
-        self.assertEqual(status["contadores"]["tracked"], 3)
+            self.assertEqual(set(entry), {"nombre", "porcentaje", "modo", "fps", "probadores", "jugable", "en_revision"})
+        self.assertEqual(status["contadores"]["en_carrera"], 2)
 
     def test_indexable_titles_and_descriptions(self):
         titles = {}

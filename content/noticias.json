@@ -1,5 +1,77 @@
 [
   {
+    "slug": "portwatch-lab-como-funciona-la-carrera",
+    "fecha": "2026-12-03T12:00:00Z",
+    "etiqueta": "Explicado",
+    "titulo": "Cómo puntúa PortWatch Lab la carrera de GTA VI en PC",
+    "entradilla": "Desde el 30 de noviembre, la clasificación principal de PortWatch VI sale de los informes de la comunidad en PortWatch Lab: 2.336 probadores a 3 de diciembre.",
+    "cuerpo": [
+      "Las pruebas se hacen a 1440p con reescalado a 4K y sin generación de fotogramas. El equipo de referencia es de clase RTX 4070 / Ryzen 7 7700X.",
+      "Los pasos hasta «Jugable» valen el 30 % de la puntuación total. Antes valían el 50 %. Del resto de la puntuación, el rendimiento pesa un 40 % y alcanza el máximo a 30 fps. La fidelidad gráfica pesa otro 40 % y cuenta íntegramente desde 20 fps. Por debajo de ese umbral, cuenta proporcionalmente menos. La memoria supone el 20 % restante de ese bloque.",
+      "Cada versión recibe una puntuación con trazado de rayos (RT) activado y otra con RT desactivado. Cuenta la del modo mejor puntuado. Para entrar en la carrera, al menos uno de los modos debe reunir 25 probadores como mínimo y tener mediciones de fps, fidelidad gráfica y memoria. Las versiones retiradas de GitHub salen de la clasificación.",
+      "NEXORIDA VI no enlaza ni ofrece ninguna versión. Para su clasificación, NEXORIDA VI usa exactamente los mismos datos y las mismas reglas que PortWatch VI."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/"
+      }
+    ]
+  },
+  {
+    "slug": "take-two-once-avisos-dmca-gta-vi",
+    "fecha": "2026-12-01T19:25:30Z",
+    "etiqueta": "DMCA",
+    "titulo": "GitHub bloquea unos 7.900 repositorios tras 11 avisos DMCA de Take-Two",
+    "entradilla": "Según PortWatch VI, GitHub aplicó los avisos a redes enteras de bifurcaciones. Nueve versiones de GTA VI para PC que seguía el medio quedaron fuera de su clasificación.",
+    "cuerpo": [
+      "GitHub ejecutó las retiradas el 1 de diciembre entre las 18:43 y las 19:00 UTC. El total de unos 7.900 repositorios procede de los recuentos redondeados de GitHub e incluye las copias derivadas de los proyectos afectados.",
+      "Cuatro de las nueve versiones retiradas estaban abiertas a pruebas en PortWatch Lab, el sistema de PortWatch VI que recoge mediciones de la comunidad. El Lab dejó de aceptar informes sobre esas versiones. NEXORIDA VI no enlaza ni ofrece ninguna versión.",
+      "Take-Two sostiene que convertir las versiones filtradas de consola en una versión para PC supone una copia no autorizada. En nueve avisos, GitHub indicó que faltaban fundamentos para respaldar la alegación de elusión de protecciones. Aplicó las retiradas por otras reclamaciones de derechos de autor recogidas en los avisos."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-12-01-take-two-dmca-victory.html"
+      }
+    ]
+  },
+  {
+    "slug": "portwatch-lab-recoge-informes-comunidad",
+    "fecha": "2026-11-29T22:14:22Z",
+    "etiqueta": "Ports",
+    "titulo": "PortWatch VI estrena un sistema de informes de la comunidad",
+    "entradilla": "PortWatch Lab reúne mediciones de distintos equipos para calcular una puntuación por versión. En su estreno, PortWatch VI mostró esa nota en una barra experimental.",
+    "cuerpo": [
+      "Hasta el lanzamiento del Lab, las puntuaciones de la web salían de las comprobaciones del equipo de PortWatch VI. Con el nuevo sistema, cada informe recoge el rendimiento de una versión en un equipo concreto e indica si el trazado de rayos estaba activado o desactivado.",
+      "Para comparar resultados, PortWatch VI fijó una resolución interna de 1440p con salida reescalada a 4K y sin generación de fotogramas. Los informes se respaldaban con una captura de pantalla o un registro de tiempos de fotograma.",
+      "En esa primera fase, la nota experimental aparecía debajo de la barra principal y quedaba fuera de la clasificación. NEXORIDA VI no enlaza ni ofrece ninguna versión."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-29-portwatch-lab.html"
+      }
+    ]
+  },
+  {
+    "slug": "github-retira-version-lider-gta-vi",
+    "fecha": "2026-11-27T18:33:11Z",
+    "etiqueta": "Ports",
+    "titulo": "GitHub retira Belobug, la versión que lideraba la clasificación de PortWatch VI",
+    "entradilla": "Según PortWatch VI, GitHub retiró el repositorio de Belobug y la cuenta asociada por incumplir sus condiciones de servicio. La versión encabezaba la tabla con un 91,3 %.",
+    "cuerpo": [
+      "La versión, orientada a gráficas AMD Radeon, rondaba los 22 fps de media sin cuelgues en las comprobaciones descritas por PortWatch VI. También estaba entre las que más habían avanzado en la historia.",
+      "GitHub no hizo pública la norma concreta que motivó la retirada. PortWatch VI sacó la versión de la clasificación y la siguiente pasó a liderarla con un 90 %. El indicador global de progreso se mantuvo en el 91,3 %."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-27-belobug-dmca.html"
+      }
+    ]
+  },
+  {
     "slug": "multijugador-gta-vi-pc-build-privada",
     "fecha": "2026-11-26T22:42:00Z",
     "etiqueta": "Ports",
@@ -10,7 +82,12 @@
       "Según PortWatch VI, el vídeo es real y la build va a unos 25-30 fotogramas por segundo estables. Es una bifurcación privada de la build de CGBJ, que se basa en VIctory y XCL y ronda los 25 fps en el modo de un jugador.",
       "El propio grupo dice que acaba de empezar con el multijugador. Es una build privada: no hay código público ni nada que descargar, y NEXORIDA VI no enlaza el vídeo."
     ],
-    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-26-multiplayer-running.html"}]
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-26-multiplayer-running.html"
+      }
+    ]
   },
   {
     "slug": "belobug-lidera-portwatch-91",
@@ -23,7 +100,12 @@
       "Un día después, el 26 de noviembre, Belobug figura primera en la clasificación pública con un 91,3 %, unos 22 fps y verificación de PortWatch. Está pensada para gráficas AMD Radeon.",
       "Recuerda que el porcentaje de PortWatch mide lo cerca que está un proyecto de jugar GTA VI entero en PC, no qué parte del juego funciona. La clasificación cambia casi a diario: la tienes actualizada en la página de ports."
     ],
-    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-25-belobug-way-ahead.html"}]
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-25-belobug-way-ahead.html"
+      }
+    ]
   },
   {
     "slug": "take-two-dmca-leonida-3007-forks",
@@ -36,7 +118,12 @@
       "Como la red de copias (forks) superaba las 100 y Take-Two afirmó que todas infringen igual que el original, GitHub lo aplicó a toda la red: 3.007 repositorios. Las copias que habían sobrevivido al cierre del proyecto el día anterior ahora muestran la página de «no disponible».",
       "Según PortWatch VI, Take-Two considera Leonida una obra derivada de GTA VI que incumple la prohibición de ingeniería inversa de los términos de Rockstar."
     ],
-    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-24-take-two-dmca-leonida-forks.html"}]
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-24-take-two-dmca-leonida-forks.html"
+      }
+    ]
   },
   {
     "slug": "que-significa-porcentaje-portwatch",
@@ -49,7 +136,12 @@
       "La segunda mitad suma cuatro apartados a la vez: cuánto de la historia se puede jugar (35 %), lo bien que se ve (25 %), el rendimiento, donde 30 fps es el máximo (20 %), y lo poco que se cuelga (20 %).",
       "Por eso un proyecto con un 60 % no tiene «el 60 % del juego funcionando»: significa que es jugable y que va mejorando en esos cuatro apartados. En NEXORIDA VI usamos exactamente la misma fórmula para que los números coincidan."
     ],
-    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/news/2026-11-24-new-progress-scale.html"}]
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/news/2026-11-24-new-progress-scale.html"
+      }
+    ]
   },
   {
     "slug": "estafas-gta-vi-pc-instaladores-falsos",
@@ -62,7 +154,12 @@
       "También circulan ejecutables sueltos e «instaladores» que se aprovechan de la noticia de la filtración, webs de «GTA 6 PC Version» sin código real y vídeos virales hechos con IA.",
       "La regla es sencilla: no hay versión oficial de GTA VI para PC y ningún proyecto serio ofrece el juego para descargar. Si algo te pide descargar un .exe, desactivar el antivirus o introducir tus credenciales, es una estafa."
     ],
-    "fuentes": [{"nombre": "PortWatch VI", "url": "https://portwatch-vi.xyz/"}]
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/"
+      }
+    ]
   },
   {
     "slug": "rockstar-sin-fecha-gta-vi-pc",
@@ -76,8 +173,14 @@
       "Si Rockstar repite lo que hizo con sus últimos juegos, la espera puede ser larga: GTA V tardó unos 19 meses en llegar a PC y Red Dead Redemption 2, un año. Lo seguimos en el radar del PC."
     ],
     "fuentes": [
-      {"nombre": "VGC", "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"},
-      {"nombre": "Notebookcheck", "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"}
+      {
+        "nombre": "VGC",
+        "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
+      },
+      {
+        "nombre": "Notebookcheck",
+        "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"
+      }
     ]
   }
 ]

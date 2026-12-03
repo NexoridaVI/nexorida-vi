@@ -10,6 +10,7 @@ GitHub Actions no publica nada: la web que ya estaba online sigue igual.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import posixpath
 import shutil
@@ -27,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from web import data as d  # noqa: E402
 from web import history as h  # noqa: E402
+from web import lab as L  # noqa: E402
 from web import render as r  # noqa: E402
 
 
@@ -107,9 +109,15 @@ def _public_project(project: d.Project) -> dict:
     }
 
 
+def _public_build(b: L.LabBuild) -> dict:
+    return {"nombre": b.name, "porcentaje": b.score, "modo": b.rt_es, "fps": b.fps, "probadores": b.testers,
+            "jugable": b.playable, "en_revision": b.review}
+
+
 def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None,
-          history_path: Path | None = None) -> list[str]:
-    """history_path: historial por port (JSON). Si se da, se le añade la foto de ahora y se guarda en el mismo sitio."""
+          history_path: Path | None = None, community_path: Path | None = None) -> list[str]:
+    """history_path: historial por port (JSON). Si se da, se le añade la foto de ahora y se guarda en el mismo sitio.
+    community_path: community.json de PortWatch Lab. Sin él: en vivo, o junto al tracker local si existe."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
@@ -118,9 +126,30 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     articles = d.load_articles(ROOT / "content" / "noticias.json")
     raw = d.load_tracker_file(tracker_path) if tracker_path else d.fetch_tracker()
     tracker = d.build_tracker(raw)
+    if community_path is None and tracker_path is not None:
+        sibling = Path(tracker_path).parent / "community.json"
+        community_path = sibling if sibling.is_file() else None
+    if community_path is not None:
+        community = L.load_community_file(community_path)
+    elif tracker_path is None:
+        community = L.fetch_community()  # si falla, no se publica y sigue online la versión anterior
+    else:
+        community = {"builds": {}}
+    nuked_lab = {x["lab"] for x in raw.get("nukedBuilds") or [] if isinstance(x, dict) and isinstance(x.get("lab"), str)}
+    lab = L.build_lab(community, nuked_lab)
+    effort_slugs = {p.id: p.slug for p in tracker.projects if p.tier == "tracked" or p.nuked}
+    taken = set(effort_slugs.values())
+    for b in lab.ranked:  # una versión del Lab nunca pisa la ficha de un proyecto del tracker
+        if b.slug in taken:
+            b.slug += "-lab"
+        taken.add(b.slug)
+    removed = L.removed_list(raw, effort_slugs)
     hist = h.load(history_path)
-    added = h.merge(hist, tracker)
-    ctx = r.Ctx(site=site, built=now, tracker=tracker, history=hist)
+    added = h.merge(hist, tracker) + h.merge_lab(hist, lab)
+    ctx = r.Ctx(site=site, built=now, tracker=tracker, history=hist, lab=lab, removed=removed,
+                last_change=h.last_change(hist),
+                asset_v=hashlib.sha256((ROOT / "static" / "style.css").read_bytes()
+                                       + (ROOT / "static" / "app.js").read_bytes()).hexdigest()[:10])
 
     pages = [
         r.page_home(ctx, radar, articles),
@@ -134,6 +163,7 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     ]
     shown = {p.id for p in tracker.projects if p.tier == "tracked" or p.nuked}
     pages += [r.page_project(ctx, p) for p in tracker.projects if p.id in shown]
+    pages += [r.page_lab_build(ctx, b) for b in lab.ranked]
     pages += [r.page_article(ctx, a) for a in articles]
 
     paths = [p.path for p in pages]
@@ -210,10 +240,12 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status = {
-        "updated": tracker.updated.isoformat() if tracker.updated else None,
-        "lider": _public_project(tracker.leader) if tracker.leader else None,
-        "top10": [_public_project(project) for project in tracker.ranking[:10]],
-        "contadores": {key: tracker.counts[key] for key in ("tracked", "playable", "verified", "nuked")},
+        "updated": (lab.updated or tracker.updated).isoformat() if (lab.updated or tracker.updated) else None,
+        "ultimo_cambio": ctx.last_change.isoformat() if ctx.last_change else None,
+        "lider": _public_build(lab.leader) if lab.leader else None,
+        "top10": [_public_build(b) for b in lab.ranked[:10]],
+        "contadores": {"en_carrera": len(lab.ranked), "probadores": lab.testers_total,
+                       "informes": lab.reports_total, "retirados": len(removed)},
     }
     (out / "data").mkdir(exist_ok=True)
     (out / "data" / "estado.json").write_text(
@@ -232,9 +264,11 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "_site"))
     ap.add_argument("--tracker", help="tracker.json local en vez de descargarlo")
     ap.add_argument("--historial", help="historial por port: se lee, se le añade la foto de ahora y se guarda")
+    ap.add_argument("--community", help="community.json de PortWatch Lab local en vez de descargarlo")
     args = ap.parse_args()
     paths = build(Path(args.out), Path(args.tracker) if args.tracker else None,
-                  history_path=Path(args.historial) if args.historial else None)
+                  history_path=Path(args.historial) if args.historial else None,
+                  community_path=Path(args.community) if args.community else None)
     print(f"OK: {len(paths)} páginas en {args.out}")
     return 0
 

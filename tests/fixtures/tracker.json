@@ -1,33 +1,165 @@
 {
   "updated": "2026-11-26T22:07:44.715Z",
-  "exe": {"status": "released", "releasedAt": "2026-11-23T14:36:00Z"},
+  "exe": {
+    "status": "released",
+    "releasedAt": "2026-11-23T14:36:00Z"
+  },
   "news": [
-    {"id": "2026-11-26-ejemplo", "date": "2026-11-26", "publishedAt": "2026-11-26T22:42:00Z", "category": "Port",
-     "title": "Example headline <b>bold</b>", "dek": "Example dek."},
-    {"id": "../../evil", "date": "2026-11-25", "title": "Bad id", "dek": ""}
+    {
+      "id": "2026-11-26-ejemplo",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T22:42:00Z",
+      "category": "Port",
+      "title": "Example headline <b>bold</b>",
+      "dek": "Example dek."
+    },
+    {
+      "id": "../../evil",
+      "date": "2026-11-25",
+      "title": "Bad id",
+      "dek": ""
+    }
   ],
   "efforts": [
-    {"id": "alpha", "name": "Alpha", "repo": "someone/alpha-port", "tier": "tracked", "gpu": ["AMD"],
-     "approach": "Compatibility layer", "verification": "portwatch",
-     "proof": {"label": "video", "url": "https://github.com/someone/alpha-port#proof"},
-     "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "story": 0.5, "render": 0.85, "fps": 22, "stability": "stable"},
-     "stats": {"stars": 100}, "assessedAt": "2026-11-26"},
-    {"id": "beta", "name": "<script>alert(1)</script>", "repo": "other/beta", "tier": "tracked", "gpu": ["NVIDIA"],
-     "verification": "self-reported",
-     "gta": {"loads": 1, "boots": 1, "menu": 0.5}, "stats": {"stars": 5}, "assessedAt": "2026-11-25"},
-    {"id": "gamma", "name": "Gamma", "repo": "private build", "tier": "tracked", "gpu": ["AMD"], "verification": "portwatch",
-     "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "story": 0.25, "render": 0.5, "fps": 25, "stability": 0.8}},
-    {"id": "delta", "name": "Delta", "repo": "gone/delta", "tier": "tracked", "nuked": {"at": "2026-11-24", "note": "DMCA"},
-     "gta": {"loads": 1}},
-    {"id": "epsilon", "name": "Epsilon", "repo": "x/epsilon", "tier": "watchlist", "groundwork": {"loader": 1, "shaders": 0.5}}
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "repo": "someone/alpha-port",
+      "tier": "tracked",
+      "gpu": [
+        "AMD"
+      ],
+      "approach": "Compatibility layer",
+      "verification": "portwatch",
+      "proof": {
+        "label": "video",
+        "url": "https://github.com/someone/alpha-port#proof"
+      },
+      "gta": {
+        "loads": 1,
+        "boots": 1,
+        "menu": 1,
+        "world": 1,
+        "playable": 1,
+        "story": 0.5,
+        "render": 0.85,
+        "fps": 22,
+        "stability": "stable"
+      },
+      "stats": {
+        "stars": 100
+      },
+      "assessedAt": "2026-11-26"
+    },
+    {
+      "id": "beta",
+      "name": "<script>alert(1)</script>",
+      "repo": "other/beta",
+      "tier": "tracked",
+      "gpu": [
+        "NVIDIA"
+      ],
+      "verification": "self-reported",
+      "gta": {
+        "loads": 1,
+        "boots": 1,
+        "menu": 0.5
+      },
+      "stats": {
+        "stars": 5
+      },
+      "assessedAt": "2026-11-25"
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma",
+      "repo": "private build",
+      "tier": "tracked",
+      "gpu": [
+        "AMD"
+      ],
+      "verification": "portwatch",
+      "gta": {
+        "loads": 1,
+        "boots": 1,
+        "menu": 1,
+        "world": 1,
+        "playable": 1,
+        "story": 0.25,
+        "render": 0.5,
+        "fps": 25,
+        "stability": 0.8
+      }
+    },
+    {
+      "id": "delta",
+      "name": "Delta",
+      "repo": "gone/delta",
+      "tier": "tracked",
+      "nuked": {
+        "at": "2026-11-24",
+        "note": "DMCA"
+      },
+      "gta": {
+        "loads": 1
+      }
+    },
+    {
+      "id": "epsilon",
+      "name": "Epsilon",
+      "repo": "x/epsilon",
+      "tier": "watchlist",
+      "groundwork": {
+        "loader": 1,
+        "shaders": 0.5
+      }
+    }
   ],
   "history": [
-    {"date": "2026-11-24", "leader": 61, "leaderId": "beta", "top3": 59.6, "tracked": 3},
-    {"date": "2026-11-26", "leader": 91.3, "leaderId": "alpha", "top3": 89.3, "tracked": 4}
+    {
+      "date": "2026-11-24",
+      "leader": 61,
+      "leaderId": "beta",
+      "top3": 59.6,
+      "tracked": 3
+    },
+    {
+      "date": "2026-11-26",
+      "leader": 91.3,
+      "leaderId": "alpha",
+      "top3": 89.3,
+      "tracked": 4
+    }
   ],
   "flagged": [
-    {"id": "fake-exe", "pattern": "x", "label": "Expect many", "reason": "English text"},
-    {"id": "nuevo-patron", "count": 12, "reason": "English text"}
+    {
+      "id": "fake-exe",
+      "pattern": "x",
+      "label": "Expect many",
+      "reason": "English text"
+    },
+    {
+      "id": "nuevo-patron",
+      "count": 12,
+      "reason": "English text"
+    }
   ],
-  "dmca": [{"date": "2026-11-24", "repoCount": 1}]
+  "dmca": [
+    {
+      "date": "2026-11-24",
+      "repoCount": 1
+    }
+  ],
+  "nukedBuilds": [
+    {
+      "lab": "cuatro",
+      "name": "Cuatro",
+      "at": "2026-11-26",
+      "cause": "dmca",
+      "last": {
+        "score": 80.0,
+        "testers": 90
+      }
+    }
+  ]
 }

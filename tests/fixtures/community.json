@@ -1,0 +1,40 @@
+{
+  "updated": "2026-11-27T08:00:00Z",
+  "reference": "un PC de prueba",
+  "totals": {"testers": 120, "reports": 300},
+  "builds": {
+    "uno": {
+      "name": "Uno", "repo": "alguien/uno", "status": "testing", "rt": "on",
+      "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "render": 0.7, "fps": 18, "vramGb": 13, "ramGb": 24},
+      "lab": {"score": 70.0, "reached": "playable", "playable": true},
+      "testers": 30, "reports": 40, "withEvidence": 9, "fpsRange": [17, 19], "need": {"perf": 0, "render": 0, "memory": 0},
+      "worksShare": 0.9, "crashesPerHour": 0.4, "memoryAtLeast": {"vram": false, "ram": true}, "burst": true,
+      "byVendor": {"AMD": {"reports": 12, "fps": 18}, "NVIDIA": {"reports": 6, "fps": 5}},
+      "byOs": {"Windows": {"reports": 18, "fps": 18}},
+      "modes": {"on": {"score": 70.0, "testers": 30}, "off": {"score": 61.0, "testers": 8}}
+    },
+    "dos": {
+      "name": "Dos <b>raro</b>", "repo": "otro/dos", "status": "testing", "rt": "off",
+      "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "render": 0.6, "fps": 15, "vramGb": 12, "ramGb": 26},
+      "lab": {"score": 60.0, "reached": "playable", "playable": true},
+      "testers": 40, "reports": 55, "withEvidence": 10, "fpsRange": [14, 16], "need": {"perf": 0, "render": 0, "memory": 0},
+      "worksShare": 0.8, "crashesPerHour": 1.2, "burst": false,
+      "byVendor": {"NVIDIA": {"reports": 20, "fps": 15}}, "byOs": {"Windows": {"reports": 20, "fps": 15}},
+      "modes": {"off": {"score": 60.0, "testers": 40}}
+    },
+    "tres": {
+      "name": "Tres", "repo": "x/tres", "status": "testing", "rt": "off",
+      "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "render": 0.5, "fps": 12},
+      "lab": {"score": 55.0, "reached": "playable", "playable": true},
+      "testers": 10, "need": {"perf": 0, "render": 0, "memory": 3},
+      "modes": {"off": {"score": 55.0, "testers": 10}}
+    },
+    "cuatro": {
+      "name": "Cuatro", "repo": "y/cuatro", "status": "testing", "rt": "off",
+      "gta": {"loads": 1, "boots": 1, "menu": 1, "world": 1, "playable": 1, "render": 0.8, "fps": 25, "vramGb": 12, "ramGb": 20},
+      "lab": {"score": 80.0, "reached": "playable", "playable": true},
+      "testers": 90, "need": {"perf": 0, "render": 0, "memory": 0},
+      "modes": {"off": {"score": 80.0, "testers": 90}}
+    }
+  }
+}
