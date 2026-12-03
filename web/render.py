@@ -237,7 +237,8 @@ def layout(ctx: Ctx, page: Page) -> str:
       <p class="muted">{esc(ctx.site['lema'])}. Web de fans, no afiliada a Rockstar Games ni a Take-Two Interactive.
       Grand Theft Auto y GTA son marcas de sus propietarios.</p>
       <p class="muted small">No enlazamos ni alojamos descargas, ejecutables, repositorios de ports ni material filtrado.
-      Datos de ports: <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>{f" (actualizados {esc(fecha_corta(updated))}, {updated:%H:%M} UTC)" if updated else ""}.</p>
+      Datos de la carrera: pruebas de la comunidad recopiladas por PortWatch VI{f" (último cambio: {esc(fecha_corta(updated))}, {updated:%H:%M} UTC)" if updated else ""}.
+      <a href="{page.rel('acerca/')}">Fuentes y metodología</a>.</p>
       <div class="cta-row footer-social">{social_buttons(ctx, "btn-sm")}</div>
     </div>
     <nav class="footer-links" aria-label="Secundaria">
@@ -260,13 +261,13 @@ def layout(ctx: Ctx, page: Page) -> str:
 
 def badge_verified(p: Project) -> str:
     if p.verified:
-        return f'<span class="badge badge-ok" title="Verificado por PortWatch">{ICON_CHECK}Verificado</span>'
+        return f'<span class="badge badge-ok" title="Cifras comprobadas, no solo declaradas por el proyecto">{ICON_CHECK}Verificado</span>'
     return '<span class="badge" title="Datos que publica el propio proyecto">Sin verificar</span>'
 
 
 def scorebar(score: float, big: bool = False, mark: int = 50) -> str:
     w = max(0.0, min(100.0, score))
-    return (f'<div class="bar{" bar-big" if big else ""}" role="img" aria-label="{esc(pct(score))} en la escala de PortWatch">'
+    return (f'<div class="bar{" bar-big" if big else ""}" role="img" aria-label="{esc(pct(score))} de progreso">'
             f'<span style="--w:{w:.1f}%"></span><em class="bar-mark" style="left:{mark}%" title="Jugable ({mark} %)"></em></div>')
 
 
@@ -309,7 +310,7 @@ def history_chart(history: list[dict]) -> str:
     )
     last = history[-1]
     return f"""<figure class="chart card">
-<figcaption><b>Puntuación del líder cada día</b><span class="muted"> · % en la escala de PortWatch; el líder puede cambiar de un día a otro</span></figcaption>
+<figcaption><b>Puntuación del líder cada día</b><span class="muted"> · % de progreso; el líder puede cambiar de un día a otro</span></figcaption>
 <svg viewBox="0 0 {W} {H}" role="img" aria-label="Del {esc(pct(history[0]['leader']))} el {esc(fecha_corta(history[0]['date']))} al {esc(pct(last['leader']))} el {esc(fecha_corta(last['date']))}">
 <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4fa3" stop-opacity=".45"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
 <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs>
@@ -501,7 +502,7 @@ def event_text(e: dict) -> tuple[str, str]:
     if k == "fase":
         return ("▲" if e["up"] else "▼"), f"{'Sube a' if e['up'] else 'Baja a'} «{STAGE_ES.get(e['to'], e['to'])}»"
     if k == "verificado":
-        return "✓", "PortWatch lo verifica"
+        return "✓", "Pasa a verificado"
     if k == "puesto":
         return ("▲" if e["up"] else "▼"), f"{'Sube' if e['up'] else 'Baja'} al puesto #{e['to']} (antes #{e['from']})"
     return ("▲" if e["up"] else "▼"), f"{pct(e['from'])} → {pct(e['to'])}"
@@ -512,7 +513,7 @@ def project_history(ctx: Ctx, p: Project) -> str:
     if len(pts) < 2:
         return ('<section class="card history"><p class="kicker">Historial</p>'
                 '<p class="muted">Todavía no hay cambios registrados para este proyecto. Guardamos una foto cada vez que '
-                'PortWatch actualiza sus cifras, así que su evolución aparecerá aquí.</p></section>')
+                'cambian sus cifras, así que su evolución aparecerá aquí.</p></section>')
     evs = hist_mod.events(ctx.history, p.id)
     items = "".join(
         f'<li class="{"up" if e.get("up", True) else "down"}"><i aria-hidden="true">{icon}</i><span>{esc(text)}</span>'
@@ -527,21 +528,21 @@ def project_history(ctx: Ctx, p: Project) -> str:
     events_html = f'<ol class="events">{items}</ol>' if items else '<p class="muted">Sin cambios destacados todavía.</p>'
     return f"""<section class="split history-split">
   <figure class="card chart project-chart">
-    <figcaption><b>Evolución</b><span class="muted"> · % en la escala de PortWatch</span></figcaption>
+    <figcaption><b>Evolución</b><span class="muted"> · % de progreso</span></figcaption>
     {project_chart(pts, ctx.built)}
     <p class="small muted">{esc(resumen)}.</p>
   </figure>
   <div class="card history">
     <p class="kicker">Últimos cambios</p>
     {events_html}
-    <p class="small muted">Registro de NEXORIDA VI con los datos de PortWatch VI. Solo se apunta cuando algo cambia.</p>
+    <p class="small muted">Registro propio de NEXORIDA VI. Solo se apunta cuando algo cambia.</p>
   </div>
 </section>"""
 
 
 # ---------------------------------------------------------------- PortWatch Lab (la carrera)
 
-LAB_NOTE = ("Puntuación de PortWatch Lab: informes de la comunidad a 1440p reescalado a 4K, sin generación de fotogramas. "
+LAB_NOTE = ("Puntuación de la comunidad: informes de probadores a 1440p reescalado a 4K, sin generación de fotogramas. "
             "Jugable = 30 %; el resto, rendimiento, fidelidad gráfica y memoria. No son versiones oficiales y aquí no se enlaza ninguna.")
 
 
@@ -582,7 +583,7 @@ def lab_tags(b) -> str:
     tags += [f'<span class="tag-sm tag-{esc(g.lower())}">{esc(g)}</span>' for g in b.gpus]
     if b.review:
         tags.append('<span class="tag-sm tag-review" title="Muchas cuentas nuevas han informado en poco tiempo: '
-                    'PortWatch lo está revisando">En revisión</span>')
+                    'se está revisando">En revisión</span>')
     return "".join(tags)
 
 
@@ -613,7 +614,7 @@ def lab_table(page: Page, ctx: "Ctx", builds: list, limit: int | None = None, to
     tid = f' id="{esc(tools)}"' if tools else ""
     srt = (lambda k: f' data-sort="{k}"') if tools else (lambda k: "")
     head = '<th scope="col" data-sort="rank" aria-sort="ascending">#</th>' if tools else '<th scope="col">#</th>'
-    return (f'{bar}<div class="table-wrap card"><table class="rank lab"{tid}><caption class="sr-only">La carrera de PortWatch Lab</caption>'
+    return (f'{bar}<div class="table-wrap card"><table class="rank lab"{tid}><caption class="sr-only">La carrera de los ports de GTA VI para PC</caption>'
             f'<thead><tr>{head}<th scope="col">Versión</th><th scope="col"{srt("score")}>Progreso</th>'
             f'<th scope="col"{srt("fps")}>FPS</th><th scope="col"{srt("testers")}>Probadores</th></tr></thead>'
             f'<tbody>{"".join(trs)}</tbody></table></div>')
@@ -666,7 +667,7 @@ def changes_card(ctx: "Ctx", page: Page, limit: int = 6, title: str = "Últimos 
     lis = "".join(li(c) for c in items)
     return (f'<div class="card changes"><div class="lead-top"><p class="kicker">{esc(title)}</p>{live_pill(ctx, "live-sm")}</div>'
             f'<ol class="ch-list">{lis}</ol>'
-            '<p class="small muted">De la carrera de PortWatch Lab, las retiradas y nuestras noticias. Solo cambios reales.</p></div>')
+            '<p class="small muted">De la carrera, las retiradas y nuestras noticias. Solo cambios reales.</p></div>')
 
 
 def lab_leader_card(ctx: "Ctx", page: Page) -> str:
@@ -675,7 +676,7 @@ def lab_leader_card(ctx: "Ctx", page: Page) -> str:
     if not lead:
         return ""
     return f"""<a class="card glow lead-card" href="{page.rel('ports/' + lead.slug + '/')}">
-  <div class="lead-top"><p class="kicker">Líder de la carrera · PortWatch Lab</p>{live_pill(ctx, "live-sm")}</div>
+  <div class="lead-top"><p class="kicker">Líder de la carrera</p>{live_pill(ctx, "live-sm")}</div>
   <div class="lead-top"><h3>{esc(lead.name)}</h3><span class="tags">{lab_tags(lead)}</span></div>
   <div class="big-num">{esc(pct(lead.score))}{lab_delta_badge(ctx, lead)}</div>
   {scorebar(lead.score, big=True, mark=30)}
@@ -688,7 +689,7 @@ def lab_leader_card(ctx: "Ctx", page: Page) -> str:
 def page_lab_build(ctx: "Ctx", b) -> Page:
     lab = ctx.lab
     title = f"{b.name}: rendimiento de este port de GTA 6 en PC"
-    desc = (f"{b.name}: {pct(b.score)} en la carrera de PortWatch Lab, puesto #{b.rank}, {fmt_fps(b.fps)} con {b.rt_es}, "
+    desc = (f"{b.name}: {pct(b.score)} en la carrera de los ports, puesto #{b.rank}, {fmt_fps(b.fps)} con {b.rt_es}, "
             f"según {fmt_num(b.testers)} probadores de la comunidad.")
     page = Page(f"ports/{b.slug}/", title, desc, "", nav="ports", crumbs=[("Ports", "ports/"), (b.name, f"ports/{b.slug}/")])
     fps = fmt_fps(b.fps) + (f" ({fmt_dec(b.fps_range[0])}–{fmt_dec(b.fps_range[1])})" if b.fps_range else "")
@@ -699,7 +700,7 @@ def page_lab_build(ctx: "Ctx", b) -> Page:
         other = (f'<p>Con {"RT activado" if om["rt"] == "on" else "RT desactivado"}: {esc(pct(om["score"]))} '
                  f'({fmt_num(om["testers"])} probadores). Compite con su mejor modo, {esc(b.rt_es)}.</p>')
     review = ('<p class="review-note">Muchas cuentas nuevas han informado de esta versión en poco tiempo: '
-              'PortWatch lo está revisando.</p>') if b.review else ""
+              'se está revisando.</p>') if b.review else ""
     evidence = f" · {fmt_num(b.with_evidence)} con pruebas" if b.with_evidence else ""
     works = (f'{fmt_dec(b.works_share * 100, 0)} % de los PC probados llega a «Jugable»' if b.works_share is not None else "")
     pts = hist_mod.points(ctx.history, lab_hist_key(b))
@@ -710,17 +711,17 @@ def page_lab_build(ctx: "Ctx", b) -> Page:
         if dv:
             res += f" · últimas 24 h: {'+' if dv > 0 else '−'}{fmt_dec(abs(dv))} puntos"
         history = f"""<section><figure class="card chart project-chart">
-    <figcaption><b>Evolución en la carrera</b><span class="muted"> · % de PortWatch Lab</span></figcaption>
+    <figcaption><b>Evolución en la carrera</b><span class="muted"> · % de progreso</span></figcaption>
     {project_chart(pts, ctx.built)}
     <p class="small muted">{esc(res)}. Los días anteriores al 3 dic están reconstruidos con las reglas actuales del Lab.</p>
   </figure></section>"""
     page.body = f"""
 <nav class="crumbs" aria-label="Migas"><a href="{page.rel('ports/')}">Ports</a> / <span>{esc(b.name)}</span></nav>
 <section class="page-head">
-  <p class="kicker"><span class="dot"></span>Puesto #{b.rank} de {len(lab.ranked)} en la carrera de PortWatch Lab</p>
+  <p class="kicker"><span class="dot"></span>Puesto #{b.rank} de {len(lab.ranked)} en la carrera</p>
   <h1>{esc(b.name)}</h1>
   <p>{live_pill(ctx)}</p>
-  <p class="lead">{esc(b.name)} es una versión no oficial que intenta ejecutar GTA VI en PC. La comunidad de PortWatch Lab le da un
+  <p class="lead">{esc(b.name)} es una versión no oficial que intenta ejecutar GTA VI en PC. La comunidad le da un
   {esc(pct(b.score))} con {esc(b.rt_es)}: {esc("ya es jugable" if b.playable else "todavía no es jugable")} y va a {esc(fmt_fps(b.fps))}.</p>
 </section>
 <section class="split">
@@ -743,8 +744,8 @@ def page_lab_build(ctx: "Ctx", b) -> Page:
 </section>
 {history}
 <section class="card prose">
-  <p class="small muted">Datos de la comunidad publicados por <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>
-  (equipo de referencia: {esc(lab.reference or "—")}). NEXORIDA VI no enlaza el código, los vídeos ni las descargas de ninguna versión.</p>
+  <p class="small muted">Datos de pruebas de la comunidad (equipo de referencia: {esc(lab.reference or "—")}).
+  NEXORIDA VI no enlaza el código, los vídeos ni las descargas de ninguna versión.</p>
 </section>
 """
     return page
@@ -765,10 +766,10 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     lab = ctx.lab
 
     news = "".join(article_card(page, a) for a in articles[:3])
-    pw_news = "".join(
-        f'<li><a href="{esc(n.url)}" rel="noopener" target="_blank" lang="en">{esc(n.title)}</a><span class="meta">{time_tag(n.date)}</span></li>'
-        for n in t.news[:5]
-    )
+    recent_removed = "".join(
+        f'<li><span>{esc(r.name)}<span class="sub">{esc(r.cause_es[:1].upper() + r.cause_es[1:])}</span></span><span class="meta">{time_tag(r.at) if r.at else "sin fecha"}</span></li>'
+        for r in ctx.removed[:5]
+    ) or '<li class="muted">Ninguno por ahora.</li>'
 
     body = f"""
 <section class="hero">
@@ -797,7 +798,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
 
 <section class="race-split">
   <div>
-    {section_head("PortWatch Lab · probado por la comunidad", "La carrera", (page.rel("ports/"), "Ver las " + str(len(lab.ranked))))}
+    {section_head("Probado por la comunidad", "La carrera", (page.rel("ports/"), "Ver las " + str(len(lab.ranked))))}
     {lab_table(page, ctx, lab.ranked, limit=5)}
     <p class="small muted note">{esc(LAB_NOTE)}</p>
   </div>
@@ -817,9 +818,10 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     <a class="btn btn-ghost" href="{page.rel('seguridad/')}">Cómo detectar las estafas</a>
   </div>
   <div class="card">
-    <p class="kicker">En inglés · PortWatch VI</p>
-    <h2>Lo último de la fuente</h2>
-    <ul class="link-list">{pw_news}</ul>
+    <p class="kicker">DMCA y retiradas</p>
+    <h2>Retirados recientemente</h2>
+    <ul class="link-list">{recent_removed}</ul>
+    <a class="more" href="{page.rel('ports/')}#retirados">Ver todos los retirados →</a>
   </div>
 </section>
 """
@@ -907,7 +909,7 @@ def page_radar(ctx: Ctx, radar: dict) -> Page:
 def page_ports(ctx: Ctx) -> Page:
     t, lab = ctx.tracker, ctx.lab
     page = Page("ports/", "Ports de GTA 6 para PC: la carrera, probada por la comunidad",
-                "Clasificación de las versiones de GTA VI para PC que prueba la comunidad en PortWatch Lab: progreso, fps, "
+                "Clasificación de las versiones de GTA VI para PC que prueba la comunidad: progreso, fps, "
                 "probadores y retiradas. En español y sin enlaces a descargas.", "", nav="ports", crumbs=[("Ports", "ports/")])
     waiting = "".join(
         f'<li><span>{esc(w.name)}</span><span class="meta">{fmt_num(w.testers)} probadores · faltan {w.to_go} informes</span></li>'
@@ -924,15 +926,15 @@ def page_ports(ctx: Ctx) -> Page:
     watch_table = ranking_table(page, watch, show_rank=False, caption="Proyectos en observación", ctx=ctx) if watch else ""
     page.body = f"""
 <section class="page-head">
-  <p class="kicker">{live_pill(ctx)}<span>Datos de PortWatch VI · PortWatch Lab</span></p>
+  <p class="kicker">{live_pill(ctx)}<span>Probado por la comunidad</span></p>
   <h1>Ports de GTA VI para PC: <span class="grad">la carrera</span></h1>
   <p class="lead">Desde el 30 de noviembre, la clasificación la decide la comunidad: {fmt_num(lab.testers_total)} probadores han enviado
-  {fmt_num(lab.reports_total)} informes a PortWatch Lab sobre cómo va cada versión. Aquí la tienes en español. No son versiones oficiales y no enlazamos ninguna.</p>
+  {fmt_num(lab.reports_total)} informes sobre cómo va cada versión. Aquí la tienes en español. No son versiones oficiales y no enlazamos ninguna.</p>
 </section>
 
 <section class="race-split">
   <div>
-    {section_head("PortWatch Lab", f"La carrera: {len(lab.ranked)} versiones")}
+    {section_head("Probado por la comunidad", f"La carrera: {len(lab.ranked)} versiones")}
     {lab_table(page, ctx, lab.ranked, tools="tabla-ports")}
     <p class="small muted note">{esc(LAB_NOTE)}</p>
   </div>
@@ -947,7 +949,7 @@ def page_ports(ctx: Ctx) -> Page:
     <p>El resto suma <b>rendimiento</b> (40 %, con 30 fps como máximo), <b>fidelidad gráfica</b> (40 %, entera desde 20 fps) y
     <b>memoria</b> (20 %). Cada versión se mide con trazado de rayos activado y desactivado, y compite con su mejor modo.</p>
     <p>Entra en la carrera cuando un modo tiene <b>25 probadores</b> y medidas las tres partes.</p>
-    <a class="more" href="{page.rel('noticias/portwatch-lab-como-funciona-la-carrera/')}">Explicación completa →</a>
+    <a class="more" href="{page.rel('noticias/como-funciona-la-carrera-de-ports/')}">Explicación completa →</a>
   </div>
   <div class="card">
     <p class="kicker">Esperando probadores</p>
@@ -960,18 +962,18 @@ def page_ports(ctx: Ctx) -> Page:
 <section class="card" id="retirados">
   <p class="kicker">Retiradas</p>
   <h2>Versiones y proyectos que ya no están</h2>
-  <p class="muted">Por avisos DMCA de Take-Two, por GitHub o porque sus autores los cerraron. Avisos DMCA registrados por PortWatch: {t.dmca_notices}.</p>
+  <p class="muted">Por avisos DMCA de Take-Two, por GitHub o porque sus autores los cerraron. Avisos DMCA publicados: {t.dmca_notices}.</p>
   <ul class="link-list removed-list">{removed or '<li class="muted">Ninguno por ahora.</li>'}</ul>
 </section>
 
 <section>
-  {section_head("Evaluación del equipo de PortWatch", "En observación")}
-  <p class="muted">Proyectos que el equipo de PortWatch sigue y puntúa a mano, con su escala anterior (jugable = 50 %). No compiten en la carrera.</p>
+  {section_head("Evaluación anterior", "En observación")}
+  <p class="muted">Proyectos que se siguen y se puntúan a mano, con la escala anterior a la carrera (jugable = 50 %). No compiten en ella.</p>
   {watch_table}
 </section>
 """
     page.jsonld = [{
-        "@context": "https://schema.org", "@type": "ItemList", "name": "La carrera de los ports de GTA VI para PC (PortWatch Lab)",
+        "@context": "https://schema.org", "@type": "ItemList", "name": "La carrera de los ports de GTA VI para PC",
         "itemListElement": [{"@type": "ListItem", "position": b.rank, "name": b.name,
                              "url": f"{ctx.base}/ports/{b.slug}/"} for b in lab.ranked],
     }]
@@ -982,11 +984,11 @@ def page_project(ctx: Ctx, p: Project) -> Page:
     t = ctx.tracker
     tipo = "build privada (sin código público)" if p.private else "proyecto con código público"
     estado = (f"retirado el {fecha_larga(p.nuked_at)}" if p.nuked and p.nuked_at else "retirado") if p.nuked else "activo"
-    desc = (f"{p.name}: {pct(p.score)} en PortWatch VI, fase «{p.reached_es}», {fmt_fps(p.fps)}. "
+    desc = (f"{p.name}: {pct(p.score)} en la evaluación anterior, fase «{p.reached_es}», {fmt_fps(p.fps)}. "
             f"Estado del port de GTA VI para PC, en español.")
     page = Page(f"ports/{p.slug}/", f"{p.name}: estado del port de GTA VI para PC", desc, "", nav="ports",
                 crumbs=[("Ports", "ports/"), (p.name, f"ports/{p.slug}/")])
-    intro = (f"{esc(p.name)} es un {tipo} que intenta ejecutar GTA VI en PC. Según PortWatch VI está en la fase "
+    intro = (f"{esc(p.name)} es un {tipo} que intenta ejecutar GTA VI en PC. En la evaluación anterior estaba en la fase "
              f"«{esc(p.reached_es)}» con un {esc(pct(p.score))}. Estado: {esc(estado)}.")
     metodo = f'<div><dt>Método</dt><dd>{esc(p.approach_es[:1].upper() + p.approach_es[1:])}</dd></div>' if p.approach_es else ""
     quality = ""
@@ -1014,7 +1016,7 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 </section>
 <section class="split">
   <div class="card glow">
-    <div class="lead-top"><p class="kicker">Evaluación del equipo de PortWatch · escala anterior</p>{badge_verified(p)}</div>
+    <div class="lead-top"><p class="kicker">Evaluación anterior · escala de jugable = 50 %</p>{badge_verified(p)}</div>
     <div class="big-num">{esc(pct(p.score))}</div>
     {scorebar(p.score, big=True)}
     <dl class="facts"><div><dt>Fase</dt><dd>{esc(p.reached_es)}</dd></div><div><dt>FPS</dt><dd>{esc(fmt_fps(p.fps))}</dd></div>
@@ -1024,10 +1026,9 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 </section>
 {project_history(ctx, p)}
 <section class="card prose">
-  <p>{esc(p.verification_es)}.{' Las cifras las publica el propio proyecto y PortWatch no las ha comprobado.' if not p.verified else ''}</p>
+  <p>{esc(p.verification_es)}.{' Las cifras las publica el propio proyecto y no están comprobadas.' if not p.verified else ''}</p>
   {based}
-  <p class="small muted">NEXORIDA VI no enlaza el código, los vídeos ni las pruebas de ningún port. La ficha completa, en inglés, está en
-  <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>.</p>
+  <p class="small muted">NEXORIDA VI no enlaza el código, los vídeos ni las pruebas de ningún port.</p>
 </section>
 """
     return page
@@ -1144,9 +1145,9 @@ def page_security(ctx: Ctx) -> Page:
 </section>
 
 <section>
-  {section_head("Detectado por PortWatch VI", "Estafas que circulan ahora mismo")}
+  {section_head("Detectado en la escena", "Estafas que circulan ahora mismo")}
   <ul class="grid-3 plain">{flagged}</ul>
-  <p class="small muted note">Lista basada en los avisos de <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>. No enlazamos ninguno de estos sitios.</p>
+  <p class="small muted note">Patrones de estafa detectados por quienes siguen la escena. No enlazamos ninguno de estos sitios.</p>
 </section>
 """
     return page
@@ -1164,7 +1165,7 @@ def lab_requirements(ctx: Ctx) -> str:
     return f"""<section class="card">
   <p class="kicker">Medido por la comunidad · no oficial</p>
   <h2>Lo que piden hoy los ports</h2>
-  <p>En las 5 versiones que lideran la carrera de PortWatch Lab, los probadores miden entre <b>{fmt_gb(vr[0])} y {fmt_gb(vr[1])}</b> de memoria de vídeo,
+  <p>En las 5 versiones que lideran la carrera, los probadores miden entre <b>{fmt_gb(vr[0])} y {fmt_gb(vr[1])}</b> de memoria de vídeo,
   entre <b>{fmt_gb(rm[0])} y {fmt_gb(rm[1])}</b> de RAM y entre <b>{fmt_dec(fp[0])} y {fmt_dec(fp[1])} fps</b>, a 1440p reescalado a 4K y sin generación de fotogramas.</p>
   <p class="small muted">Equipo de referencia del Lab: {esc(lab.reference or "—")}. Son versiones no oficiales traducidas desde Xbox: la versión de PC de Rockstar puede pedir algo muy distinto.</p>
 </section>"""
@@ -1215,9 +1216,9 @@ def page_about(ctx: Ctx) -> Page:
 <h2>Nuestras reglas</h2>
 <ul><li><b>Siempre con fuente.</b> Cada dato enlaza a su origen. Lo que no está confirmado, lo decimos.</li>
 <li><b>Nada de descargas.</b> No enlazamos ni alojamos el juego, ejecutables, repositorios de ports, vídeos filtrados ni nada que permita obtener el juego.</li>
-<li><b>Mismos números que la fuente.</b> Los % de los ports se calculan con la fórmula pública de PortWatch VI.</li></ul>
+<li><b>Mismos números que la fuente.</b> La carrera usa las reglas públicas de la clasificación de la comunidad de PortWatch VI, sin retocar nada.</li></ul>
 <h2>Fuentes</h2>
-<p>Los datos de los ports vienen de <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>, que verifica los proyectos y publica su metodología.
+<p>Los datos de la carrera son las pruebas de la comunidad que recopila <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>, que publica su metodología.
 Las noticias sobre la versión oficial citan a cada medio en su artículo.</p>
 <h2>Aviso legal</h2>
 <p>NEXORIDA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.

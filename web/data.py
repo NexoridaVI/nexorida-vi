@@ -41,7 +41,7 @@ APPROACH_ES = {
 }
 
 VERIFICATION_ES = {
-    "portwatch": "Verificado por PortWatch",
+    "portwatch": "Verificado",
     "self-reported": "Datos del propio proyecto",
     None: "Sin verificar",
 }
@@ -361,7 +361,7 @@ def build_tracker(data: dict) -> Tracker:
         if fid in FLAGGED_ES:
             t, txt = FLAGGED_ES[fid]
         else:
-            t, txt = "Otro patrón sospechoso", "PortWatch ha marcado otro tipo de repos o webs como sospechosos. Consulta su lista."
+            t, txt = "Otro patrón sospechoso", "Se ha detectado otro tipo de repos o webs sospechosos. Desconfía de cualquier descarga."
         flagged.append((t, txt, label))
 
     dmca = [d for d in data.get("dmca") or [] if isinstance(d, dict)]
