@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 * * * *"   # cada hora: datos frescos de PortWatch VI
+    - cron: "*/10 * * * *"   # cada 10 min (GitHub las retrasa; así los datos van con poco retraso)
   workflow_dispatch:
 
 permissions:

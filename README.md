@@ -11,7 +11,7 @@ Es la fase 1 del plan: radar del PC + escena de ports + noticias + seguridad.
   - `site.json`: nombre, URL pública, enlaces de X y Discord (si `discord` está vacío, el botón no aparece).
   - `radar.json`: estado del PC oficial, lo confirmado, rumores, falsos, precedentes y preguntas frecuentes.
   - `noticias.json`: noticias en español, cada una con sus fuentes.
-- GitHub Actions (`.github/workflows/deploy.yml`) pasa las pruebas, genera la web y la publica en GitHub Pages en cada cambio y cada hora. Si PortWatch no responde, no se publica nada y sigue online la versión anterior.
+- GitHub Actions (`.github/workflows/deploy.yml`) pasa las pruebas, genera la web y la publica en GitHub Pages en cada cambio y cada 10 minutos (GitHub retrasa las tareas programadas, así que en la práctica va con 10-30 min de retraso). Si PortWatch no responde, no se publica nada y sigue online la versión anterior.
 
 ## Qué genera además de las páginas
 
