@@ -41,6 +41,11 @@ class Ctx:
         return adsense_client(self.site)
 
     @property
+    def adsense_account(self) -> str | None:
+        """ID de AdSense para verificar la web (metaetiqueta y ads.txt), aunque los anuncios estén apagados."""
+        return adsense_account(self.site)
+
+    @property
     def x_handle(self) -> str | None:
         m = re.match(r"https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/?$", self.site.get("x") or "")
         return "@" + m.group(1) if m else None
@@ -118,19 +123,31 @@ ADSENSE_RE = re.compile(r"ca-pub-\d{16}")
 PRIVACY_REVISED = "2026-12-04"   # cambiar a mano al modificar la política de privacidad
 
 
+LEGAL_FIELDS = ("responsable_nombre", "responsable_nif", "responsable_domicilio", "contacto_email")
+
+
 def legal_ready(site: dict) -> bool:
-    """La LSSI exige identificar al responsable de una web con ingresos: nombre, NIF y correo."""
-    return all((site.get(k) or "").strip() for k in ("responsable_nombre", "responsable_nif", "contacto_email"))
+    """La LSSI (art. 10) exige identificar al responsable de una web con ingresos: nombre, NIF, domicilio y correo."""
+    return all((site.get(k) or "").strip() for k in LEGAL_FIELDS)
 
 
-def adsense_client(site: dict) -> str | None:
+def adsense_account(site: dict) -> str | None:
+    """ID de AdSense válido o None. Solo sirve para verificar la web: no carga anuncios ni cookies."""
     c = (site.get("adsense_client") or "").strip()
     if not c:
         return None
     if not ADSENSE_RE.fullmatch(c):
         raise ValueError(f"adsense_client no válido: {c!r} (debe ser ca-pub- seguido de 16 cifras)")
+    return c
+
+
+def adsense_client(site: dict) -> str | None:
+    """ID de AdSense si los anuncios están encendidos («anuncios_activos»); si no, None."""
+    c = adsense_account(site)
+    if not c or not site.get("anuncios_activos"):
+        return None
     if not legal_ready(site):
-        raise ValueError("No se activan anuncios sin responsable_nombre, responsable_nif y contacto_email en site.json (LSSI)")
+        raise ValueError("No se activan anuncios sin " + ", ".join(LEGAL_FIELDS) + " en site.json (LSSI)")
     return c
 
 
@@ -146,7 +163,9 @@ def csp(ctx: "Ctx") -> str:
 
 def ads_head(ctx: "Ctx") -> str:
     if not ctx.adsense:
-        return ""
+        # Solo verificación: la metaetiqueta no carga nada ni pone cookies.
+        acc = ctx.adsense_account
+        return f'<meta name="google-adsense-account" content="{esc(acc)}">' if acc else ""
     return (f'<meta name="google-adsense-account" content="{esc(ctx.adsense)}">'
             f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(ctx.adsense)}" '
             'crossorigin="anonymous"></script>')
@@ -1426,7 +1445,7 @@ def titular_html(ctx: "Ctx") -> str:
     if not legal_ready(s):
         return ""
     return (f'<p><b>Titular:</b> {esc(s["responsable_nombre"])} · <b>NIF:</b> {esc(s["responsable_nif"])} · '
-            f'<b>Contacto:</b> <a href="mailto:{esc(s["contacto_email"])}">{esc(s["contacto_email"])}</a></p>')
+            f'<b>Domicilio:</b> {esc(s["responsable_domicilio"])} · <b>Contacto:</b> <a href="mailto:{esc(s["contacto_email"])}">{esc(s["contacto_email"])}</a></p>')
 
 
 def contacto_html(ctx: "Ctx") -> str:

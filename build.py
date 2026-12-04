@@ -123,7 +123,7 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
     site = {**d.load_json(ROOT / "content" / "site.json"), **(site_overrides or {})}
-    r.adsense_client(site)  # valida la configuración de anuncios antes de generar nada
+    r.adsense_client(site)  # valida la configuración de anuncios (y los datos legales si están encendidos)
     radar = d.load_json(ROOT / "content" / "radar.json")
     online = d.load_json(ROOT / "content" / "online.json")
     comunidad = d.load_json(ROOT / "content" / "comunidad.json")
@@ -196,8 +196,8 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     shutil.copytree(ROOT / "static", out / "static")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     base = ctx.base
-    if ctx.adsense:  # archivo que pide AdSense en la raíz del dominio
-        pub = ctx.adsense.removeprefix("ca-")
+    if ctx.adsense_account:  # archivo que pide AdSense en la raíz del dominio (también para la verificación)
+        pub = ctx.adsense_account.removeprefix("ca-")
         (out / "ads.txt").write_text(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
 

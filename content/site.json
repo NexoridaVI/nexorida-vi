@@ -5,8 +5,10 @@
   "base_url": "https://nexorida.es",
   "x": "https://x.com/NEXORIAVI",
   "discord": "https://discord.gg/nexoriavi",
-  "adsense_client": "",
+  "adsense_client": "ca-pub-9569181065339546",
+  "anuncios_activos": false,
   "responsable_nombre": "",
   "responsable_nif": "",
+  "responsable_domicilio": "",
   "contacto_email": ""
 }
