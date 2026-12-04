@@ -152,6 +152,15 @@ def ads_head(ctx: "Ctx") -> str:
             'crossorigin="anonymous"></script>')
 
 
+def discord_cta_sm(ctx: "Ctx") -> str:
+    """Botón de Discord de la barra superior (X no va arriba para que quepa el menú)."""
+    url = safe_social_url("discord", ctx.site.get("discord"))
+    if not url:
+        return ""
+    return (f'<a class="btn btn-discord btn-sm" href="{esc(url)}" rel="noopener" target="_blank" aria-label="Únete al Discord">'
+            f'{ICON_DISCORD}<span>Únete al Discord</span></a>')
+
+
 def x_button(ctx: "Ctx", cls: str = "") -> str:
     url = safe_social_url("x", ctx.site.get("x"))
     if not url:
@@ -276,7 +285,7 @@ def layout(ctx: Ctx, page: Page) -> str:
     <a class="brand" href="{page.rel('')}" aria-label="NEXORIDA VI, portada">{logo("h")}<span>NEXORIDA <b>VI</b></span></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-main" aria-label="Abrir menú"><span></span><span></span><span></span></button>
     <nav class="nav" id="nav-main" aria-label="Principal">{nav}<div class="nav-social">{social_buttons(ctx, "btn-sm")}</div></nav>
-    <div class="topbar-cta">{live_pill(ctx)}{social_buttons(ctx, "btn-sm")}</div>
+    <div class="topbar-cta">{live_pill(ctx)}{discord_cta_sm(ctx)}</div>
   </div>
 </header>
 {ticker}

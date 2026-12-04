@@ -122,6 +122,8 @@ a.card:hover { transform: translateY(-3px); border-color: var(--line-2); }
 @keyframes ping { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
 .live-sm { font-size: .76rem; margin-bottom: .7em; }
 .topbar-cta { align-items: center; gap: 12px; }
+/* Barra superior más ancha que el contenido y X siempre como icono: así caben los 6 apartados del menú */
+.topbar .topbar-in { width: min(1440px, 100% - 40px); }
 .kicker .live { margin-right: 6px; }
 
 .kicker { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .12em;
@@ -484,7 +486,7 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
   .topbar-cta .btn { padding: 8px; }
   .topbar-cta .btn span { display: none; }
 }
-@media (min-width: 961px) and (max-width: 1420px) {
+@media (min-width: 961px) and (max-width: 1520px) {
   .topbar-cta .btn span { display: none; }
   .topbar-cta .btn { padding: 8px; }
 }
