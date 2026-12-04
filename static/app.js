@@ -167,6 +167,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }, { passive: true });
   }
 
+  // «Gestionar cookies»: reabre el aviso de consentimiento de Google (solo existe con anuncios activos).
+  $$("[data-consent]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      window.googlefc = window.googlefc || {};
+      window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+      window.googlefc.callbackQueue.push(function () {
+        if (window.googlefc.showRevocationMessage) window.googlefc.showRevocationMessage();
+      });
+    });
+  });
+
   // Botón «volver arriba».
   var top = document.querySelector(".to-top");
   if (top) {

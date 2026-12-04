@@ -115,13 +115,15 @@ def _public_build(b: L.LabBuild) -> dict:
 
 
 def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None,
-          history_path: Path | None = None, community_path: Path | None = None) -> list[str]:
+          history_path: Path | None = None, community_path: Path | None = None,
+          site_overrides: dict | None = None) -> list[str]:
     """history_path: historial por port (JSON). Si se da, se le añade la foto de ahora y se guarda en el mismo sitio.
     community_path: community.json de PortWatch Lab. Sin él: en vivo, o junto al tracker local si existe."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
-    site = d.load_json(ROOT / "content" / "site.json")
+    site = {**d.load_json(ROOT / "content" / "site.json"), **(site_overrides or {})}
+    r.adsense_client(site)  # valida la configuración de anuncios antes de generar nada
     radar = d.load_json(ROOT / "content" / "radar.json")
     articles = d.load_articles(ROOT / "content" / "noticias.json")
     raw = d.load_tracker_file(tracker_path) if tracker_path else d.fetch_tracker()
@@ -159,6 +161,7 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
         r.page_security(ctx),
         r.page_requisitos(ctx, radar),
         r.page_about(ctx),
+        r.page_privacy(ctx),
         r.page_404(ctx),
     ]
     shown = {p.id for p in tracker.projects if p.tier == "tracked" or p.nuked}
@@ -189,6 +192,9 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     shutil.copytree(ROOT / "static", out / "static")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     base = ctx.base
+    if ctx.adsense:  # archivo que pide AdSense en la raíz del dominio
+        pub = ctx.adsense.removeprefix("ca-")
+        (out / "ads.txt").write_text(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
 
     indexable = [p for p in pages if not p.noindex]

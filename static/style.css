@@ -286,6 +286,8 @@ a.news-card { display: flex; flex-direction: column; align-items: flex-start; }
 .footer-links { display: grid; gap: 8px; align-content: start; }
 .footer-links a { color: var(--muted); text-decoration: none; }
 .footer-links a:hover { color: var(--text); }
+.link-btn { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.prose .link-btn, .link-btn:hover { color: #c4b5fd; text-decoration: underline; }
 
 /* ---------- accesibilidad */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

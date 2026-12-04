@@ -36,6 +36,11 @@ class Ctx:
         return self.site["base_url"].rstrip("/")
 
     @property
+    def adsense(self) -> str | None:
+        """ID de cliente de AdSense (ca-pub-…) si los anuncios están activos; si no, None."""
+        return adsense_client(self.site)
+
+    @property
     def x_handle(self) -> str | None:
         m = re.match(r"https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/?$", self.site.get("x") or "")
         return "@" + m.group(1) if m else None
@@ -106,6 +111,44 @@ ICON_LINK = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stro
 ICON_CHECK = ('<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.7 12.3 3l2.6-.2 1 2.4 2.2 1.4-.6 2.6.6 2.6'
               '-2.2 1.4-1 2.4-2.6-.2L10 18.3 7.7 17l-2.6.2-1-2.4-2.2-1.4.6-2.6-.6-2.6 2.2-1.4 1-2.4 2.6.2zM8.8 13.2l5-5-1.2-1.2-3.8 3.8'
               '-1.6-1.6L6 10.4z"/></svg>')
+
+
+ADSENSE_RE = re.compile(r"ca-pub-\d{16}")
+PRIVACY_REVISED = "2026-12-04"   # cambiar a mano al modificar la política de privacidad
+
+
+def legal_ready(site: dict) -> bool:
+    """La LSSI exige identificar al responsable de una web con ingresos: nombre, NIF y correo."""
+    return all((site.get(k) or "").strip() for k in ("responsable_nombre", "responsable_nif", "contacto_email"))
+
+
+def adsense_client(site: dict) -> str | None:
+    c = (site.get("adsense_client") or "").strip()
+    if not c:
+        return None
+    if not ADSENSE_RE.fullmatch(c):
+        raise ValueError(f"adsense_client no válido: {c!r} (debe ser ca-pub- seguido de 16 cifras)")
+    if not legal_ready(site):
+        raise ValueError("No se activan anuncios sin responsable_nombre, responsable_nif y contacto_email en site.json (LSSI)")
+    return c
+
+
+def csp(ctx: "Ctx") -> str:
+    if ctx.adsense:
+        # AdSense y su aviso de consentimiento cargan scripts, marcos e imágenes de varios dominios de Google.
+        return ("default-src 'self'; script-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; "
+                "style-src 'self' 'unsafe-inline'; frame-src https:; connect-src https:; object-src 'none'; "
+                "base-uri 'none'; form-action 'none'")
+    return ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+            "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+
+
+def ads_head(ctx: "Ctx") -> str:
+    if not ctx.adsense:
+        return ""
+    return (f'<meta name="google-adsense-account" content="{esc(ctx.adsense)}">'
+            f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(ctx.adsense)}" '
+            'crossorigin="anonymous"></script>')
 
 
 def social_buttons(ctx: Ctx, cls: str = "") -> str:
@@ -187,7 +230,7 @@ def layout(ctx: Ctx, page: Page) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="{csp(ctx)}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(page.description)}">
@@ -213,6 +256,7 @@ def layout(ctx: Ctx, page: Page) -> str:
 <link rel="alternate" type="application/rss+xml" title="{esc(ctx.site['nombre'])} · Noticias" href="{page.rel('feed.xml')}">
 <link rel="stylesheet" href="{page.rel('static/style.css')}{'?v=' + ctx.asset_v if ctx.asset_v else ''}">
 <script src="{page.rel('static/app.js')}{'?v=' + ctx.asset_v if ctx.asset_v else ''}"></script>
+{ads_head(ctx)}
 {jsonld}
 </head>
 <body>
@@ -249,6 +293,7 @@ def layout(ctx: Ctx, page: Page) -> str:
       <a href="{page.rel('noticias/')}">Noticias</a>
       <a href="{page.rel('seguridad/')}">Evita estafas</a>
       <a href="{page.rel('acerca/')}">Quiénes somos y aviso legal</a>
+      <a href="{page.rel('privacidad/')}">Privacidad y cookies</a>{'<button type="button" class="link-btn" data-consent>Gestionar cookies</button>' if ctx.adsense else ''}
       <a href="{page.rel('feed.xml')}">RSS</a>
     </nav>
   </div>
@@ -1228,11 +1273,76 @@ def page_about(ctx: Ctx) -> Page:
 <p>Los datos de la carrera son las pruebas de la comunidad que recopila <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>, que publica su metodología.
 Las noticias sobre la versión oficial citan a cada medio en su artículo.</p>
 <h2>Aviso legal</h2>
+{titular_html(ctx)}
 <p>NEXORIDA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.
-Si eres titular de derechos y crees que algún contenido de esta web te afecta, escríbenos por X y lo revisaremos.</p>
-<p>Esta web no usa cookies ni analítica.</p>
+Si eres titular de derechos y crees que algún contenido de esta web te afecta, {contacto_html(ctx)} y lo revisaremos.</p>
+<p>{"Esta web muestra anuncios de Google AdSense, que usan cookies solo si lo aceptas." if ctx.adsense else "Esta web no usa cookies ni analítica."}
+Más detalles en la <a href="{page.rel('privacidad/')}">política de privacidad y cookies</a>.</p>
 </section>
 <div class="cta-row center">{social_buttons(ctx)}</div>
+"""
+    return page
+
+
+def titular_html(ctx: "Ctx") -> str:
+    s = ctx.site
+    if not legal_ready(s):
+        return ""
+    return (f'<p><b>Titular:</b> {esc(s["responsable_nombre"])} · <b>NIF:</b> {esc(s["responsable_nif"])} · '
+            f'<b>Contacto:</b> <a href="mailto:{esc(s["contacto_email"])}">{esc(s["contacto_email"])}</a></p>')
+
+
+def contacto_html(ctx: "Ctx") -> str:
+    mail = (ctx.site.get("contacto_email") or "").strip()
+    if mail:
+        return f'escríbenos a <a href="mailto:{esc(mail)}">{esc(mail)}</a>'
+    return "escríbenos por X"
+
+
+def page_privacy(ctx: "Ctx") -> Page:
+    page = Page("privacidad/", "Política de privacidad y cookies",
+                "Qué datos trata NEXORIDA VI, qué cookies usa (y cuándo), quién aloja la web y cómo ejercer tus derechos.", "",
+                crumbs=[("Privacidad y cookies", "privacidad/")])
+    s = ctx.site
+    resp = (f"{esc(s['responsable_nombre'])} (NIF {esc(s['responsable_nif'])})" if legal_ready(s)
+            else "el titular de NEXORIDA VI")
+    if ctx.adsense:
+        cookies = f"""<h2>Cookies y anuncios</h2>
+<p>Esta web muestra anuncios de <b>Google AdSense</b>. Google y sus socios pueden usar cookies e identificadores para mostrar
+anuncios (personalizados o no), medir su rendimiento y evitar el fraude. <b>Solo se usan para anuncios personalizados si lo aceptas</b>
+en el aviso de consentimiento que aparece en tu primera visita.</p>
+<p>Puedes cambiar tu elección cuando quieras con el botón <button type="button" class="link-btn" data-consent>Gestionar cookies</button>
+(también en el pie de cada página). Cómo usa Google estos datos:
+<a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">policies.google.com/technologies/partner-sites</a>.</p>
+<p>Aparte de los anuncios, NEXORIDA VI no usa cookies propias ni herramientas de analítica que te identifiquen.</p>"""
+    else:
+        cookies = """<h2>Cookies</h2>
+<p><b>Esta web no usa cookies</b>, ni propias ni de terceros, y no tiene analítica ni anuncios. Por eso no ves ningún aviso de cookies.
+Si algún día añadimos anuncios, lo indicaremos aquí y te pediremos permiso antes de usar ninguna cookie.</p>"""
+    contacto = contacto_html(ctx)
+    # Con el dominio propio la web pasa por Cloudflare; en github.io solo está GitHub Pages
+    hosts = ("<b>GitHub Pages</b> (alojamiento)" if "github.io" in ctx.base
+             else "<b>GitHub Pages</b> (alojamiento) y <b>Cloudflare</b> (red y seguridad)")
+    page.body = f"""
+<section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p><h1>Privacidad y cookies</h1>
+<p class="lead">Qué datos se tratan cuando visitas esta web, qué cookies se usan y cómo ejercer tus derechos.</p></section>
+<section class="card prose">
+<h2>Responsable</h2>
+<p>El responsable de esta web es {resp}. Para cualquier cuestión sobre privacidad, {contacto}.</p>
+<h2>Qué datos se tratan</h2>
+<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>
+<p>Como en cualquier web, los servidores que la alojan y la protegen reciben datos técnicos de tu visita (dirección IP, navegador,
+página solicitada) para servirla y defenderla de abusos: {hosts}.
+Nosotros no usamos esos registros para identificarte.</p>
+{cookies}
+<h2>Enlaces externos</h2>
+<p>Las fuentes de las noticias y los botones de X, Discord, WhatsApp o Telegram llevan a otras webs con sus propias políticas de privacidad.
+Al pulsar «Compartir» no enviamos nada: es tu navegador el que abre esa web.</p>
+<h2>Tus derechos</h2>
+<p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad contactando con nosotros,
+y reclamar ante la <a href="https://www.aepd.es/" rel="noopener" target="_blank">Agencia Española de Protección de Datos</a>.</p>
+<p class="small muted">Última revisión: {esc(fecha_larga(parse_dt(PRIVACY_REVISED)))}.</p>
+</section>
 """
     return page
 
