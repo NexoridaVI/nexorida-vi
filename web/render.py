@@ -77,10 +77,11 @@ class Page:
 
 NAV = [
     ("gta-6-pc-fecha-de-salida/", "Radar PC", "radar"),
+    ("gta-6-online/", "GTA 6 Online", "online"),
     ("ports/", "Ports", "ports"),
     ("noticias/", "Noticias", "noticias"),
+    ("comunidad/", "Comunidad", "comunidad"),
     ("seguridad/", "Seguridad", "seguridad"),
-    ("requisitos-gta-6-pc/", "Requisitos", "requisitos"),
 ]
 
 def logo(uid: str) -> str:
@@ -149,6 +150,14 @@ def ads_head(ctx: "Ctx") -> str:
     return (f'<meta name="google-adsense-account" content="{esc(ctx.adsense)}">'
             f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(ctx.adsense)}" '
             'crossorigin="anonymous"></script>')
+
+
+def x_button(ctx: "Ctx", cls: str = "") -> str:
+    url = safe_social_url("x", ctx.site.get("x"))
+    if not url:
+        return ""
+    return (f'<a class="btn btn-ghost {cls}" href="{esc(url)}" rel="noopener" target="_blank" aria-label="Síguenos en X">'
+            f'{ICON_X}<span>Síguenos en X</span></a>')
 
 
 def social_buttons(ctx: Ctx, cls: str = "") -> str:
@@ -289,7 +298,9 @@ def layout(ctx: Ctx, page: Page) -> str:
       <p class="footer-title">Explora</p>
       <a href="{page.rel('gta-6-pc-fecha-de-salida/')}">¿Cuándo sale en PC?</a>
       <a href="{page.rel('ports/')}">Clasificación de ports</a>
+      <a href="{page.rel('gta-6-online/')}">¿Existe GTA 6 Online?</a>
       <a href="{page.rel('requisitos-gta-6-pc/')}">Requisitos para PC</a>
+      <a href="{page.rel('comunidad/')}">Comunidad</a>
       <a href="{page.rel('noticias/')}">Noticias</a>
       <a href="{page.rel('seguridad/')}">Evita estafas</a>
       <a href="{page.rel('acerca/')}">Quiénes somos y aviso legal</a>
@@ -799,7 +810,7 @@ def page_lab_build(ctx: "Ctx", b) -> Page:
 # ---------------------------------------------------------------- páginas
 
 
-def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
+def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str = "Todavía no existe") -> Page:
     t = ctx.tracker
     ctx.articles = articles
     page = Page("", f"¿Cuándo sale GTA 6 en PC? Radar y ports | {ctx.site['nombre']}", ctx.site["descripcion"], "")
@@ -827,7 +838,13 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     <p class="kicker"><span class="dot"></span>Radar del PC · revisado {esc(fecha_corta(parse_dt(est['revisado'])))}</p>
     <h1>¿Cuándo sale GTA VI en PC? <span class="grad">{esc(est['titulo'])}.</span></h1>
     <p class="lead">{esc(est['resumen'])}</p>
-    <div class="cta-row"><a class="btn btn-primary" href="{page.rel('gta-6-pc-fecha-de-salida/')}">Ver el radar del PC</a>{social_buttons(ctx)}</div>
+    <div class="answers">
+      <a class="card answer" href="{page.rel('gta-6-pc-fecha-de-salida/')}"><span class="answer-q">¿Cuándo sale en PC?</span>
+        <b>{esc(est['titulo'])}</b><span class="answer-more">Ver el radar del PC →</span></a>
+      <a class="card answer" href="{page.rel('gta-6-online/')}"><span class="answer-q">¿Existe GTA 6 Online?</span>
+        <b>{esc(online_titulo)}</b><span class="answer-more">Qué se sabe →</span></a>
+    </div>
+    <div class="cta-row">{discord_cta(ctx)}{x_button(ctx)}</div>
   </div>
   <div class="hero-side">
     <div class="card counter">
@@ -895,6 +912,117 @@ TIPO = {
     "opinion": ("Opinión", "info"),
     "falso": ("Falso", "bad"),
 }
+
+
+def timeline_html(items_data: list[dict]) -> str:
+    items = []
+    for it in items_data:
+        label, cls = TIPO.get(it["tipo"], ("Dato", "info"))
+        src = it.get("fuente") or {}
+        url = safe_source_url(src.get("url"))
+        fuente = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(src.get("nombre"))}</a>' if url else esc(src.get("nombre", ""))
+        fecha = time_tag(parse_dt(it.get("fecha"))) if it.get("fecha") else ""
+        items.append(f"""<li class="card tl tl-{cls}"><span class="tag tag-{cls}">{label}</span>
+<h3>{esc(it['titulo'])}</h3><p>{esc(it['texto'])}</p><p class="meta">{fecha}{" · " if fecha else ""}Fuente: {fuente}</p></li>""")
+    return f'<ul class="timeline">{"".join(items)}</ul>'
+
+
+def discord_cta(ctx: "Ctx", text: str = "Avísame en Discord") -> str:
+    url = safe_social_url("discord", ctx.site.get("discord"))
+    if not url:
+        return ""
+    return (f'<a class="btn btn-discord" href="{esc(url)}" rel="noopener" target="_blank">{ICON_DISCORD}'
+            f'<span>{esc(text)}</span></a>')
+
+
+def page_online(ctx: "Ctx", online: dict) -> Page:
+    page = Page("gta-6-online/", "¿Existe GTA 6 Online? Fecha, PC y lo que se sabe",
+                "GTA 6 Online todavía no existe: estado por plataforma, qué es oficial y qué es rumor, la diferencia con el GTA Online de GTA 5 "
+                "y respuestas a las dudas más comunes.", "", nav="online", crumbs=[("GTA 6 Online", "gta-6-online/")])
+    est = online["estado"]
+    marca = {"Disponible": "ok", "Sin anunciar": "rumor"}
+    rows = "".join(
+        f'<tr><th scope="row">{esc(r["plataforma"])}</th>'
+        f'<td><span class="tag tag-{marca.get(r["juego"], "info")}">{esc(r["juego"])}</span></td>'
+        f'<td><span class="tag tag-{marca.get(r["online"], "info")}">{esc(r["online"])}</span></td></tr>'
+        for r in online["plataformas"]
+    )
+    faq = "".join(f'<details class="card faq"><summary>{esc(q["p"])}</summary><p>{esc(q["r"])}</p></details>' for q in online["faq"])
+    page.body = f"""
+<section class="page-head">
+  <p class="kicker"><span class="dot"></span>GTA 6 Online · revisado {esc(fecha_corta(parse_dt(est['revisado'])))}</p>
+  <h1>¿Existe GTA 6 Online? <span class="grad">{esc(est['titulo'])}.</span></h1>
+  <p class="lead">{esc(est['resumen'])}</p>
+  <div class="cta-row">{discord_cta(ctx, "Avísame cuando salga")}<a class="btn btn-ghost" href="{page.rel('gta-6-pc-fecha-de-salida/')}">¿Y la versión de PC?</a></div>
+</section>
+
+<section>
+  {section_head("Por plataforma", "Dónde se puede jugar hoy")}
+  <div class="table-wrap card scroll"><table class="rank">
+    <thead><tr><th scope="col">Plataforma</th><th scope="col">GTA VI (un jugador)</th><th scope="col">GTA 6 Online</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table></div>
+</section>
+
+<section>
+  {section_head("Qué se sabe", "Oficial, rumores y falsos")}
+  {timeline_html(online["items"])}
+</section>
+
+<section class="card prose">
+  <h2>GTA Online no es GTA 6 Online</h2>
+  <p>El <b>GTA Online</b> que se juega hoy es el modo online de <b>GTA V</b>. Sigue funcionando aparte y no forma parte de GTA VI.</p>
+  <p><b>GTA 6 Online</b> es como la gente llama al futuro modo online de GTA VI. Rockstar todavía no lo ha anunciado, así que no tiene nombre
+  oficial, fecha ni plataformas. Tampoco se ha anunciado si los personajes, el dinero o el progreso de GTA Online pasarán a él.</p>
+</section>
+
+<section>
+  {section_head("Preguntas frecuentes", "Dudas sobre GTA 6 Online")}
+  <div class="faq-list">{faq}</div>
+</section>
+"""
+    page.jsonld = [{
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q["p"], "acceptedAnswer": {"@type": "Answer", "text": q["r"]}}
+                       for q in online["faq"]],
+    }]
+    return page
+
+
+ESTADO_COM = {"activo": ("Ya disponible", "ok"), "proximamente": ("Próximamente", "info"),
+              "online": ("Cuando salga el Online en PC", "rumor")}
+
+
+def page_community(ctx: "Ctx", com: dict) -> Page:
+    page = Page("comunidad/", "Comunidad de GTA 6 para PC en español",
+                "Únete a la comunidad en español de GTA VI en PC: noticias al momento, ayuda con tu PC y, cuando llegue GTA 6 Online, "
+                "gente con la que jugar en España y Latinoamérica.", "", nav="comunidad", crumbs=[("Comunidad", "comunidad/")])
+    cards = "".join(
+        f'<li class="card com-card"><span class="tag tag-{ESTADO_COM[f["estado"]][1]}">{esc(ESTADO_COM[f["estado"]][0])}</span>'
+        f'<h3>{esc(f["titulo"])}</h3><p>{esc(f["texto"])}</p></li>'
+        for f in com["funciones"]
+    )
+    normas = "".join(f"<li>{esc(n)}</li>" for n in com["normas"])
+    page.body = f"""
+<section class="page-head">
+  <p class="kicker"><span class="dot"></span>Comunidad NEXORIDA VI</p>
+  <h1>La comunidad de <span class="grad">GTA 6 en PC</span></h1>
+  <p class="lead">{esc(com['intro'])}</p>
+  <div class="cta-row">{discord_cta(ctx, "Únete al Discord")}{x_button(ctx)}</div>
+</section>
+
+<section>
+  {section_head("Qué encontrarás", "Lo que hay y lo que viene")}
+  <ul class="grid-3 plain">{cards}</ul>
+</section>
+
+<section class="card prose">
+  <h2>Normas</h2>
+  <ul class="checks ok">{normas}</ul>
+  <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.</p>
+</section>
+"""
+    return page
 
 
 def page_radar(ctx: Ctx, radar: dict) -> Page:

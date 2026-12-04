@@ -125,6 +125,8 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     site = {**d.load_json(ROOT / "content" / "site.json"), **(site_overrides or {})}
     r.adsense_client(site)  # valida la configuración de anuncios antes de generar nada
     radar = d.load_json(ROOT / "content" / "radar.json")
+    online = d.load_json(ROOT / "content" / "online.json")
+    comunidad = d.load_json(ROOT / "content" / "comunidad.json")
     articles = d.load_articles(ROOT / "content" / "noticias.json")
     raw = d.load_tracker_file(tracker_path) if tracker_path else d.fetch_tracker()
     tracker = d.build_tracker(raw)
@@ -154,8 +156,10 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
                                        + (ROOT / "static" / "app.js").read_bytes()).hexdigest()[:10])
 
     pages = [
-        r.page_home(ctx, radar, articles),
+        r.page_home(ctx, radar, articles, online["estado"]["titulo"]),
         r.page_radar(ctx, radar),
+        r.page_online(ctx, online),
+        r.page_community(ctx, comunidad),
         r.page_ports(ctx),
         r.page_news_index(ctx, articles),
         r.page_security(ctx),

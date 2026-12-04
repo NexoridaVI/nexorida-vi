@@ -410,6 +410,16 @@ a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
   .race-split .changes { margin-top: 0; }
 }
 
+/* ---------- portada: las dos respuestas */
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; max-width: 620px; }
+a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px; }
+.answer-q { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.answer b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+.answer-more { font-size: .84rem; font-weight: 600; color: var(--cyan); }
+.com-card h3 { margin: 12px 0 6px; }
+.com-card p { color: var(--muted); margin: 0; }
+@media (max-width: 620px) { .answers { grid-template-columns: 1fr; } }
+
 /* ---------- historial por port */
 .delta { display: inline-block; margin-left: 8px; font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums;
   padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
@@ -474,7 +484,7 @@ a.stat:hover { transform: translateY(-3px); border-color: var(--line-2); }
   .topbar-cta .btn { padding: 8px; }
   .topbar-cta .btn span { display: none; }
 }
-@media (min-width: 961px) and (max-width: 1180px) {
+@media (min-width: 961px) and (max-width: 1420px) {
   .topbar-cta .btn span { display: none; }
   .topbar-cta .btn { padding: 8px; }
 }

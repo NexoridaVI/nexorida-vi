@@ -1,0 +1,101 @@
+{
+  "estado": {
+    "titulo": "Todavía no existe",
+    "resumen": "GTA VI salió el 19 de noviembre de 2026 como juego para un jugador, solo en PS5 y Xbox Series X|S. Rockstar no ha anunciado su modo online: ni nombre, ni fecha, ni plataformas. Lo único que circula son previsiones de prensa que apuntan a 2027.",
+    "revisado": "2026-12-04"
+  },
+  "plataformas": [
+    {
+      "plataforma": "PS5",
+      "juego": "Disponible",
+      "online": "Sin anunciar"
+    },
+    {
+      "plataforma": "Xbox Series X|S",
+      "juego": "Disponible",
+      "online": "Sin anunciar"
+    },
+    {
+      "plataforma": "PC",
+      "juego": "Sin anunciar",
+      "online": "Sin anunciar"
+    }
+  ],
+  "items": [
+    {
+      "tipo": "confirmado",
+      "fecha": "2026-11-19",
+      "titulo": "GTA VI salió como juego para un jugador",
+      "texto": "Rockstar lo presentó como una experiencia para un jugador, sin modo online incluido.",
+      "fuente": {
+        "nombre": "VICE",
+        "url": "https://www.vice.com/en/article/gta-6-online-release-window-bloomberg/"
+      }
+    },
+    {
+      "tipo": "confirmado",
+      "fecha": "2026-11-22",
+      "titulo": "Rockstar no ha anunciado GTA 6 Online",
+      "texto": "No hay anuncio oficial del modo online de GTA VI ni fecha de salida. La web oficial sigue promocionando aparte el GTA Online de GTA V.",
+      "fuente": {
+        "nombre": "GTABase",
+        "url": "https://www.gtabase.com/articles/gta-6/when-is-gta-6-online-coming-out"
+      }
+    },
+    {
+      "tipo": "rumor",
+      "fecha": "2026-10-14",
+      "titulo": "Bloomberg: el online se espera para 2027",
+      "texto": "En su reportaje sobre el desarrollo del juego, Bloomberg escribió que el componente online «se esperaba» para 2027. Es una previsión del medio, no un anuncio, y no habla de PC.",
+      "fuente": {
+        "nombre": "Bloomberg",
+        "url": "https://www.bloomberg.com/features/2026-grand-theft-auto-6-making-of/"
+      }
+    },
+    {
+      "tipo": "opinion",
+      "titulo": "El CEO de Twitch habla de «el año que viene»",
+      "texto": "Dan Clancy, CEO de Twitch, dijo que la próxima experiencia de GTA Online llegaría el año que viene, tras hablar con Rockstar. No es una fuente oficial de Rockstar ni de Take-Two.",
+      "fuente": {
+        "nombre": "GTABase",
+        "url": "https://www.gtabase.com/articles/gta-6/when-is-gta-6-online-coming-out"
+      }
+    },
+    {
+      "tipo": "falso",
+      "titulo": "«El multijugador de GTA VI ya funciona en PC»",
+      "texto": "Las pruebas de multijugador que circulan son de versiones no oficiales hechas a partir de una filtración. No tienen nada que ver con Rockstar ni son un GTA 6 Online.",
+      "fuente": {
+        "nombre": "TechRadar",
+        "url": "https://www.techradar.com/gaming/gta-6-multiplayer-is-reportedly-working-with-unofficial-pc-port-and-gamers-are-already-dreaming-of-a-co-op-jason-and-lucia-experience"
+      },
+      "fecha": "2026-11-27"
+    }
+  ],
+  "faq": [
+    {
+      "p": "¿Existe GTA 6 Online?",
+      "r": "Todavía no. GTA VI salió el 19 de noviembre de 2026 como juego para un jugador y Rockstar no ha anunciado su modo online."
+    },
+    {
+      "p": "¿Cuándo sale GTA 6 Online?",
+      "r": "No hay fecha oficial. Bloomberg publicó que se esperaba para 2027, pero es una previsión de prensa, no un anuncio de Rockstar."
+    },
+    {
+      "p": "¿Saldrá GTA 6 Online en PC?",
+      "r": "No se sabe. Rockstar no ha anunciado ni GTA VI para PC ni el modo online en ninguna plataforma."
+    },
+    {
+      "p": "¿GTA Online es de GTA 5 o de GTA 6?",
+      "r": "El GTA Online que se puede jugar hoy es el de GTA V. Sigue funcionando aparte y no forma parte de GTA VI."
+    },
+    {
+      "p": "¿Pasará mi personaje o mi dinero de GTA Online a GTA 6?",
+      "r": "No se ha anunciado ningún traspaso de personajes, dinero ni progreso de GTA Online a GTA VI."
+    },
+    {
+      "p": "¿Hay una beta o acceso anticipado de GTA 6 Online?",
+      "r": "No hay ninguna anunciada por Rockstar. Desconfía de cualquier web o vídeo que ofrezca acceso a cambio de descargar algo, pagar o dar los datos de tu cuenta."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "intro": "Un sitio en español para quienes esperan GTA VI en PC y su modo online: noticias al momento, ayuda con el PC y gente con la que jugar cuando llegue. En España y en Latinoamérica.",
+  "funciones": [
+    {
+      "titulo": "Noticias y última hora",
+      "texto": "Cada novedad sobre GTA VI en PC, la escena y el online, contada en español y con su fuente, en canales de solo lectura.",
+      "estado": "activo"
+    },
+    {
+      "titulo": "Ayuda con tu PC",
+      "texto": "Un canal para preguntar qué equipo hace falta y resolver dudas de hardware con la comunidad.",
+      "estado": "activo"
+    },
+    {
+      "titulo": "Avisos a la carta",
+      "texto": "Elige un rol para que te avisemos solo de lo que te interesa: el anuncio de la versión de PC, el de GTA 6 Online o ambos.",
+      "estado": "proximamente"
+    },
+    {
+      "titulo": "Resumen semanal",
+      "texto": "Lo más importante de la semana en un solo mensaje, con las preguntas de la comunidad respondidas.",
+      "estado": "proximamente"
+    },
+    {
+      "titulo": "Quedadas cada dos semanas",
+      "texto": "Partidas y charlas de la comunidad con horarios alternos para España y para América.",
+      "estado": "proximamente"
+    },
+    {
+      "titulo": "Buscar grupo para GTA 6 Online",
+      "texto": "Un tablón para encontrar gente con la que jugar en PC. Se abrirá cuando GTA 6 Online exista y se pueda jugar en PC.",
+      "estado": "online"
+    }
+  ],
+  "normas": [
+    "Respeto ante todo: nada de insultos, acoso ni discriminación.",
+    "Nada de descargas, enlaces a filtraciones, cracks ni «instaladores».",
+    "Prohibido promocionar trampas, menús de mods para el online o servidores no autorizados.",
+    "No compartas datos personales tuyos ni de nadie.",
+    "Spam y autopromoción, solo en los canales donde se permita."
+  ]
+}
