@@ -41,6 +41,11 @@ class Ctx:
         return adsense_client(self.site)
 
     @property
+    def api(self) -> str | None:
+        """URL de la API de comunidad (login con Discord, tablón, aportes) o None si está apagada."""
+        return api_url(self.site)
+
+    @property
     def adsense_account(self) -> str | None:
         """ID de AdSense para verificar la web (metaetiqueta y ads.txt), aunque los anuncios estén apagados."""
         return adsense_account(self.site)
@@ -64,6 +69,8 @@ class Page:
         self.abs_base = abs_base
         # Migas para BreadcrumbList: [(nombre, ruta)], sin la portada (se añade sola).
         self.crumbs = crumbs or []
+        # Carga comunidad.js (partes interactivas) si la API de comunidad está encendida.
+        self.community = False
         self.published = published
 
     @property
@@ -131,6 +138,21 @@ def legal_ready(site: dict) -> bool:
     return all((site.get(k) or "").strip() for k in LEGAL_FIELDS)
 
 
+API_RE = re.compile(r"(?:http://localhost:\d{2,5})|https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
+
+
+def api_url(site: dict) -> str | None:
+    """API de comunidad. Trata datos personales (login con Discord), así que exige identificar al responsable."""
+    u = (site.get("api_url") or "").strip().rstrip("/")
+    if not u:
+        return None
+    if not API_RE.fullmatch(u):
+        raise ValueError(f"api_url no válida: {u!r} (debe ser https://dominio, sin ruta)")
+    if not legal_ready(site):
+        raise ValueError("La comunidad con inicio de sesión necesita " + ", ".join(LEGAL_FIELDS) + " en site.json (RGPD y LSSI)")
+    return u
+
+
 def adsense_account(site: dict) -> str | None:
     """ID de AdSense válido o None. Solo sirve para verificar la web: no carga anuncios ni cookies."""
     c = (site.get("adsense_client") or "").strip()
@@ -157,8 +179,10 @@ def csp(ctx: "Ctx") -> str:
         return ("default-src 'self'; script-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; "
                 "style-src 'self' 'unsafe-inline'; frame-src https:; connect-src https:; object-src 'none'; "
                 "base-uri 'none'; form-action 'none'")
-    return ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
-            "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+    connect = f"'self' {ctx.api}" if ctx.api else "'none'"
+    img = "'self' data: https://cdn.discordapp.com" if ctx.api else "'self' data:"
+    return (f"default-src 'self'; img-src {img}; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+            f"connect-src {connect}; object-src 'none'; base-uri 'none'; form-action 'none'")
 
 
 def ads_head(ctx: "Ctx") -> str:
@@ -293,6 +317,7 @@ def layout(ctx: Ctx, page: Page) -> str:
 <link rel="alternate" type="application/rss+xml" title="{esc(ctx.site['nombre'])} · Noticias" href="{page.rel('feed.xml')}">
 <link rel="stylesheet" href="{page.rel('static/style.css')}{'?v=' + ctx.asset_v if ctx.asset_v else ''}">
 <script src="{page.rel('static/app.js')}{'?v=' + ctx.asset_v if ctx.asset_v else ''}"></script>
+{f'<script src="{page.rel("static/comunidad.js")}{"?v=" + ctx.asset_v if ctx.asset_v else ""}" defer></script>' if page.community and ctx.api else ''}
 {ads_head(ctx)}
 {jsonld}
 </head>
@@ -854,6 +879,10 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
     lab = ctx.lab
 
     news = "".join(article_card(page, a) for a in articles[:3])
+    home_com = ""
+    if ctx.api:
+        page.community = True
+        home_com = (f'<div class="home-com" data-api="{esc(ctx.api)}" data-c="home" data-href="{page.rel("comunidad/")}" hidden></div>')
     recent_removed = "".join(
         f'<li><span>{esc(r.name)}<span class="sub">{esc(r.cause_es[:1].upper() + r.cause_es[1:])}</span></span><span class="meta">{time_tag(r.at) if r.at else "sin fecha"}</span></li>'
         for r in ctx.removed[:5]
@@ -873,6 +902,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
         <b>{esc(online_titulo)}</b><span class="answer-more">Qué se sabe →</span></a>
     </div>
     <div class="cta-row">{discord_cta(ctx)}{x_button(ctx)}</div>
+    {home_com}
   </div>
   <div class="hero-side">
     <div class="card counter">
@@ -1022,23 +1052,60 @@ ESTADO_COM = {"activo": ("Ya disponible", "ok"), "proximamente": ("Próximamente
 
 
 def page_community(ctx: "Ctx", com: dict) -> Page:
-    page = Page("comunidad/", "Comunidad de GTA 6 para PC en español",
-                "Únete a la comunidad en español de GTA VI en PC: noticias al momento, ayuda con tu PC y, cuando llegue GTA 6 Online, "
-                "gente con la que jugar en España y Latinoamérica.", "", nav="comunidad", crumbs=[("Comunidad", "comunidad/")])
+    page = Page("comunidad/", "Comunidad de GTA 6 para PC en español: busca grupo y participa",
+                "La comunidad en español de GTA VI en PC: busca gente para jugar a GTA Online en PC, vota la pregunta del día, "
+                "envía tus aportes y únete al Discord. España y LatAm.", "", nav="comunidad", crumbs=[("Comunidad", "comunidad/")])
     cards = "".join(
-        f'<li class="card com-card"><span class="tag tag-{ESTADO_COM[f["estado"]][1]}">{esc(ESTADO_COM[f["estado"]][0])}</span>'
+        f'<li class="card com-card"><span class="tag tag-{ESTADO_COM[est][1]}">{esc(ESTADO_COM[est][0])}</span>'
         f'<h3>{esc(f["titulo"])}</h3><p>{esc(f["texto"])}</p></li>'
         for f in com["funciones"]
+        # lo que depende de la API de comunidad solo cuenta como disponible si está encendida
+        for est in [("proximamente" if f.get("requiere_api") and not ctx.api else f["estado"])]
     )
     normas = "".join(f"<li>{esc(n)}</li>" for n in com["normas"])
+    interactivo = ""
+    if ctx.api:
+        page.community = True
+        discord_url = safe_social_url("discord", ctx.site.get("discord")) or ""
+        interactivo = f"""
+<div class="com-app" data-api="{esc(ctx.api)}" data-discord="{esc(discord_url)}" data-privacy="{page.rel('privacidad/')}">
+<noscript><p class="card small">Para votar, buscar grupo o enviar aportes necesitas activar JavaScript.</p></noscript>
+
+<section id="pregunta" class="com-sec">
+  {section_head("Cada día una nueva", "La pregunta del día")}
+  <div class="card poll" data-c="pregunta"><p class="muted">Cargando la pregunta de hoy…</p></div>
+</section>
+
+<section id="grupos" class="com-sec">
+  {section_head("GTA Online en PC", "Busco grupo")}
+  <p class="muted com-intro">Encuentra gente para jugar a GTA Online (GTA V) en PC, en español. Cada anuncio lo revisa una persona antes de publicarse
+  y caduca solo. Cuando exista GTA 6 Online en PC, también estará aquí.</p>
+  <div data-c="grupos"><p class="muted">Cargando anuncios…</p></div>
+</section>
+
+<section id="participa" class="com-sec">
+  {section_head("Tu cuenta", "Participa")}
+  <div class="card participa" data-c="cuenta"><p class="muted">Cargando…</p></div>
+  <div class="com-forms">
+    <div class="card" data-c="form-grupo" hidden></div>
+    <div class="card" data-c="form-aporte" hidden></div>
+  </div>
+</section>
+
+<section id="aportes" class="com-sec">
+  {section_head("Lo que envía la comunidad", "Aportes")}
+  <div data-c="aportes"><p class="muted">Cargando aportes…</p></div>
+</section>
+</div>"""
     page.body = f"""
 <section class="page-head">
   <p class="kicker"><span class="dot"></span>Comunidad NEXORIDA VI</p>
   <h1>La comunidad de <span class="grad">GTA 6 en PC</span></h1>
   <p class="lead">{esc(com['intro'])}</p>
   <div class="cta-row">{discord_cta(ctx, "Únete al Discord")}{x_button(ctx)}</div>
+  {'<p class="com-live" data-c="discord" hidden></p>' if ctx.api else ''}
 </section>
-
+{interactivo}
 <section>
   {section_head("Qué encontrarás", "Lo que hay y lo que viene")}
   <ul class="grid-3 plain">{cards}</ul>
@@ -1047,7 +1114,8 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
 <section class="card prose">
   <h2>Normas</h2>
   <ul class="checks ok">{normas}</ul>
-  <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.</p>
+  <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.
+  Todo lo que publica la comunidad pasa antes por moderación.</p>
 </section>
 """
     return page
@@ -1475,6 +1543,33 @@ en el aviso de consentimiento que aparece en tu primera visita.</p>
         cookies = """<h2>Cookies</h2>
 <p><b>Esta web no usa cookies</b>, ni propias ni de terceros, y no tiene analítica ni anuncios. Por eso no ves ningún aviso de cookies.
 Si algún día añadimos anuncios, lo indicaremos aquí y te pediremos permiso antes de usar ninguna cookie.</p>"""
+    if ctx.api:
+        cookies = cookies.replace("<b>Esta web no usa cookies</b>, ni propias ni de terceros",
+                                  "<b>Esta web no usa cookies</b> de terceros ni de seguimiento")
+        cookies = cookies.replace("Por eso no ves ningún aviso de cookies.",
+                                  "La única excepción es la cookie técnica de sesión de la comunidad (abajo), que no necesita aviso porque "
+                                  "solo se crea si tú inicias sesión.")
+        cookies = cookies.replace("NEXORIDA VI no usa cookies propias ni herramientas de analítica que te identifiquen.",
+                                  "NEXORIDA VI solo usa la cookie técnica de sesión de la comunidad (abajo) y ninguna herramienta de analítica que te identifique.")
+        comunidad = f"""<h2>Comunidad: inicio de sesión con Discord</h2>
+<p>Para publicar en «Busco grupo» o enviar aportes tienes que <b>iniciar sesión con Discord</b>. Discord solo nos da tu
+<b>ID, nombre de usuario, nombre visible y avatar</b> (permiso «identify»): nunca tu correo, tus servidores ni tus mensajes.</p>
+<ul>
+<li><b>Para qué:</b> mostrar tus anuncios y aportes con tu nombre de Discord para que te puedan contactar, evitar abusos y moderar.
+Base legal: prestarte el servicio que pides (art. 6.1.b RGPD) y nuestro interés legítimo en la seguridad (art. 6.1.f).</li>
+<li><b>Qué se publica:</b> en los anuncios aprobados se ven tu nombre visible, tu nombre de usuario de Discord y tu avatar, y lo que escribes.
+Lo aceptas expresamente al publicar. Antes de salir en la web, un moderador lo revisa en un canal privado de nuestro Discord.</li>
+<li><b>Cookie de sesión:</b> <code>nx_s</code>, técnica y necesaria, solo en <code>api.nexorida.es</code>, dura 30 días o hasta que cierres sesión.
+No sirve para publicidad ni seguimiento.</li>
+<li><b>Pregunta del día:</b> se puede votar sin cuenta. Para que cada persona vote una vez guardamos una huella cifrada (HMAC) de tu IP
+que no permite recuperarla y se borra a los 8 días; los totales se conservan sin datos personales.</li>
+<li><b>Cuánto tiempo:</b> los anuncios se borran 7 días después de caducar; los aportes rechazados, a los 30 días; tu cuenta,
+cuando la borres. Puedes <b>borrar tu cuenta y todo lo que has publicado</b> al momento desde la propia página de Comunidad.</li>
+<li><b>Proveedores:</b> Cloudflare (servidor y base de datos de la API) y Discord (inicio de sesión y moderación). Pueden tratar datos
+fuera del Espacio Económico Europeo con las garantías del Marco de Privacidad de Datos UE-EE. UU. y cláusulas contractuales tipo.</li>
+</ul>"""
+    else:
+        comunidad = ""
     contacto = contacto_html(ctx)
     # Con el dominio propio la web pasa por Cloudflare; en github.io solo está GitHub Pages
     hosts = ("<b>GitHub Pages</b> (alojamiento)" if "github.io" in ctx.base
@@ -1486,11 +1581,12 @@ Si algún día añadimos anuncios, lo indicaremos aquí y te pediremos permiso a
 <h2>Responsable</h2>
 <p>El responsable de esta web es {resp}. Para cualquier cuestión sobre privacidad, {contacto}.</p>
 <h2>Qué datos se tratan</h2>
-<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>
+{'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
 <p>Como en cualquier web, los servidores que la alojan y la protegen reciben datos técnicos de tu visita (dirección IP, navegador,
 página solicitada) para servirla y defenderla de abusos: {hosts}.
 Nosotros no usamos esos registros para identificarte.</p>
 {cookies}
+{comunidad}
 <h2>Enlaces externos</h2>
 <p>Las fuentes de las noticias y los botones de X, Discord, WhatsApp o Telegram llevan a otras webs con sus propias políticas de privacidad.
 Al pulsar «Compartir» no enviamos nada: es tu navegador el que abre esa web.</p>

@@ -1,0 +1,10 @@
+{
+  "name": "nexorida-api",
+  "private": true,
+  "type": "module",
+  "description": "API de comunidad de NEXORIDA VI (Cloudflare Workers + D1, plan gratuito)",
+  "scripts": {
+    "test": "node --test test/",
+    "deploy": "npx wrangler deploy"
+  }
+}

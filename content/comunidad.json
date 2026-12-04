@@ -2,6 +2,12 @@
   "intro": "Un sitio en español para quienes esperan GTA VI en PC y su modo online: noticias al momento, ayuda con el PC y gente con la que jugar cuando llegue. En España y en Latinoamérica.",
   "funciones": [
     {
+      "titulo": "Pregunta del día",
+      "texto": "Cada día una pregunta nueva para la comunidad. Vota sin cuenta y mira qué opina el resto.",
+      "estado": "activo",
+      "requiere_api": true
+    },
+    {
       "titulo": "Noticias y última hora",
       "texto": "Cada novedad sobre GTA VI en PC, la escena y el online, contada en español y con su fuente, en canales de solo lectura.",
       "estado": "activo"
@@ -10,6 +16,12 @@
       "titulo": "Ayuda con tu PC",
       "texto": "Un canal para preguntar qué equipo hace falta y resolver dudas de hardware con la comunidad.",
       "estado": "activo"
+    },
+    {
+      "titulo": "Aportes de la comunidad",
+      "texto": "Envía preguntas, avisos e ideas. Se revisan a mano y los aprobados salen en la web con tu nombre de Discord.",
+      "estado": "activo",
+      "requiere_api": true
     },
     {
       "titulo": "Avisos a la carta",
@@ -27,9 +39,10 @@
       "estado": "proximamente"
     },
     {
-      "titulo": "Buscar grupo para GTA 6 Online",
-      "texto": "Un tablón para encontrar gente con la que jugar en PC. Se abrirá cuando GTA 6 Online exista y se pueda jugar en PC.",
-      "estado": "online"
+      "titulo": "Busco grupo: GTA Online en PC",
+      "texto": "Un tablón para encontrar gente con la que jugar a GTA Online (GTA V) en PC. Cuando GTA 6 Online exista en PC, también estará aquí.",
+      "estado": "activo",
+      "requiere_api": true
     }
   ],
   "normas": [

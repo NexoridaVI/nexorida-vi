@@ -114,6 +114,19 @@ def _public_build(b: L.LabBuild) -> dict:
             "jugable": b.playable, "en_revision": b.review}
 
 
+def preguntas_con_fecha(cfg: dict) -> list[dict]:
+    """Asigna una fecha a cada pregunta, un día tras otro desde cfg['inicio'] (hora de España)."""
+    from datetime import date, timedelta
+    inicio = date.fromisoformat(cfg["inicio"])
+    out = []
+    for i, p in enumerate(cfg["preguntas"]):
+        texto, opciones = str(p["texto"]).strip(), [str(o).strip() for o in p["opciones"]]
+        if not (10 <= len(texto) <= 140) or not (2 <= len(opciones) <= 5) or not all(1 <= len(o) <= 40 for o in opciones):
+            raise ValueError(f"Pregunta del día no válida: {texto!r}")
+        out.append({"fecha": (inicio + timedelta(days=i)).isoformat(), "texto": texto, "opciones": opciones})
+    return out
+
+
 def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None,
           history_path: Path | None = None, community_path: Path | None = None,
           site_overrides: dict | None = None) -> list[str]:
@@ -153,7 +166,8 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
     ctx = r.Ctx(site=site, built=now, tracker=tracker, history=hist, lab=lab, removed=removed,
                 last_change=h.last_change(hist),
                 asset_v=hashlib.sha256((ROOT / "static" / "style.css").read_bytes()
-                                       + (ROOT / "static" / "app.js").read_bytes()).hexdigest()[:10])
+                                       + (ROOT / "static" / "app.js").read_bytes()
+                                       + (ROOT / "static" / "comunidad.js").read_bytes()).hexdigest()[:10])
 
     pages = [
         r.page_home(ctx, radar, articles, online["estado"]["titulo"]),
@@ -258,6 +272,10 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
                        "informes": lab.reports_total, "retirados": len(removed)},
     }
     (out / "data").mkdir(exist_ok=True)
+    # Pregunta del día: la API de comunidad lee este archivo (fechas consecutivas desde «inicio»).
+    (out / "data" / "preguntas.json").write_text(
+        json.dumps({"preguntas": preguntas_con_fecha(d.load_json(ROOT / "content" / "preguntas.json"))}, ensure_ascii=False),
+        encoding="utf-8")
     (out / "data" / "estado.json").write_text(
         json.dumps(status, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 

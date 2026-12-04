@@ -1,0 +1,31 @@
+# NEXORIDA VI · API de comunidad. Solo plan gratuito de Cloudflare (Workers Free + D1 Free).
+name = "nexorida-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [{ pattern = "api.nexorida.es", custom_domain = true }]
+
+[triggers]
+crons = ["*/10 * * * *"]   # limpieza y aviso a GitHub para actualizar la web
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexorida-comunidad"
+database_id = "PENDIENTE"   # se rellena tras `npx wrangler d1 create nexorida-comunidad`
+
+[vars]
+SITE_ORIGIN = "https://nexorida.es"
+API_ORIGIN = "https://api.nexorida.es"
+PREGUNTAS_URL = "https://nexorida.es/data/preguntas.json"
+GITHUB_REPO = "NexoridaVI/nexorida-vi"
+GITHUB_WORKFLOW = "deploy.yml"
+# Datos públicos de la aplicación de Discord «NEXORIDA Web» (no son secretos):
+DISCORD_CLIENT_ID = ""
+DISCORD_PUBLIC_KEY = ""
+DISCORD_GUILD_ID = ""
+DISCORD_MOD_CHANNEL_ID = ""      # canal privado donde llegan los avisos con botones
+DISCORD_GROUPS_CHANNEL_ID = ""   # canal público #busco-grupo (opcional)
+
+# Secretos: los pone el usuario con `npx wrangler secret put NOMBRE` (nunca en este archivo):
+#   DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN, SESSION_SECRET, GITHUB_TOKEN (opcional)

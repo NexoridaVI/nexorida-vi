@@ -2,3 +2,6 @@ _site/
 __pycache__/
 *.pyc
 .env
+api/node_modules/
+api/.wrangler/
+api/.dev.vars
