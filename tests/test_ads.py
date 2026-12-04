@@ -22,7 +22,7 @@ class AdsOffTest(unittest.TestCase):
     def test_default_has_no_ads_and_strict_csp(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "s"
-            build.build(out, FIX, now=NOW, site_overrides={"adsense_client": ""})
+            build.build(out, FIX, now=NOW, site_overrides={"adsense_client": "", "base_url": "https://nexoridavi.github.io/nexorida-vi"})
             home = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("googlesyndication", home)
             self.assertIn("script-src 'self';", home)

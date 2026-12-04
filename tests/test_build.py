@@ -121,7 +121,7 @@ class BuildTest(unittest.TestCase):
         ficha = (self.out / "ports" / "alpha" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="../../static/style.css?v=', ficha)
         notfound = (self.out / "404.html").read_text(encoding="utf-8")
-        self.assertIn('href="https://nexoridavi.github.io/nexorida-vi/static/style.css?v=', notfound)
+        self.assertIn('href="https://nexorida.es/static/style.css?v=', notfound)
         self.assertIn('<meta name="robots" content="noindex">', notfound)
 
     def test_social_and_live_pill(self):
