@@ -763,6 +763,10 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
     est = radar["estado"]
 
     leader_card = lab_leader_card(ctx, page)
+    prec_items = "".join(
+        f'<li><b>{p["meses"]}</b><span>meses</span><em>{esc(p["juego"].replace("Red Dead Redemption 2", "RDR2"))}</em></li>'
+        for p in precedentes(radar)
+    )
     lab = ctx.lab
 
     news = "".join(article_card(page, a) for a in articles[:3])
@@ -782,9 +786,11 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article]) -> Page:
   </div>
   <div class="hero-side">
     <div class="card counter">
-      <p class="kicker">GTA VI en consolas desde el {esc(fecha_corta(launch))}</p>
-      <div class="counter-num"><b data-days-since="{launch.date().isoformat()}">{days}</b><span>días esperando la versión de PC</span></div>
-      <p class="small muted">Rockstar tardó 7 meses con GTA IV, 12 con Red Dead Redemption 2 y 19 con GTA V.</p>
+      <p class="kicker">Esperando la versión de PC</p>
+      <div class="counter-num"><b data-days-since="{launch.date().isoformat()}">{days}</b><span>días</span></div>
+      <p class="counter-sub">desde que salió en consolas ({esc(fecha_corta(launch))})</p>
+      <p class="counter-k">Lo que tardó Rockstar en PC</p>
+      <ul class="prec">{prec_items}</ul>
     </div>
     {leader_card}
   </div>
