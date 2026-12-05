@@ -133,7 +133,7 @@ ICON_CHECK = ('<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentCo
 
 
 ADSENSE_RE = re.compile(r"ca-pub-\d{16}")
-PRIVACY_REVISED = "2026-12-04"   # cambiar a mano al modificar la política de privacidad
+PRIVACY_REVISED = "2026-12-05"   # cambiar a mano al modificar la política de privacidad
 
 
 LEGAL_FIELDS = ("responsable_nombre", "responsable_nif", "responsable_domicilio", "contacto_email")
@@ -1058,7 +1058,7 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
   <ul class="grid-3 plain">{cards}</ul>
 </section>
 
-<section class="card prose">
+<section class="card prose" id="normas">
   <h2>Normas</h2>
   <ul class="checks ok">{normas}</ul>
   <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.
@@ -1418,6 +1418,18 @@ Si encuentras un fallo de seguridad en la web, escríbenos por la misma vía{seg
 <p>NEXORIDA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.
 Si eres titular de derechos y crees que algún contenido de esta web te afecta, {contacto_html(ctx)} y lo revisaremos.</p>
 <p>Más detalles sobre los datos que tratamos en la <a href="{page.rel('privacidad/')}">política de privacidad y cookies</a>.</p>
+<h2 id="condiciones">Condiciones de uso</h2>
+<p>Al usar esta web aceptas estas condiciones:</p>
+<ul>
+<li><b>Información y enlaces.</b> La información se ofrece con fines informativos y procuramos que sea exacta, pero puede cambiar sin
+aviso. Enlazamos a webs externas como fuente; no somos responsables de su contenido ni de sus políticas.</li>
+<li><b>Propiedad intelectual.</b> Los textos, el diseño y las portadas ilustradas de esta web son de NEXORIDA VI. Puedes citarlos
+con un enlace a la página original; para cualquier otro uso, pídenos permiso. Las marcas y contenidos de terceros son de sus propietarios.</li>
+<li><b>Comunidad.</b> En las votaciones y en nuestro Discord se aplican las <a href="{page.rel('comunidad/')}#normas">normas de la comunidad</a>
+(respeto, nada de descargas, trampas ni datos personales) y no se permiten votos automatizados. Podemos retirar contenido o limitar el acceso
+a quien las incumpla.</li>
+<li><b>Ley aplicable.</b> Estas condiciones se rigen por la legislación española.</li>
+</ul>
 </section>
 """
     return page
@@ -1507,9 +1519,14 @@ Base legal: nuestro interés legítimo en que la votación sea justa (art. 6.1.f
 {'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.login else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>. La pregunta del día y la predicción del radar se votan sin cuenta (más abajo).</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
 <p>Como en cualquier web, los servidores que la alojan y la protegen reciben datos técnicos de tu visita (dirección IP, navegador,
 página solicitada) para servirla y defenderla de abusos: {hosts}.
-Nosotros no usamos esos registros para identificarte.</p>
+Nosotros no usamos esos registros para identificarte. Base legal: nuestro interés legítimo en que la web funcione y esté
+protegida frente a ataques (art. 6.1.f RGPD).</p>
 {cookies}
 {comunidad}
+<h2>Transferencias internacionales</h2>
+<p>GitHub y Cloudflare son empresas de Estados Unidos, así que parte de esos datos técnicos (y, en el caso de Cloudflare, los de la
+votación) pueden tratarse fuera del Espacio Económico Europeo. Ambas están adheridas al <b>Marco de Privacidad de Datos UE-EE. UU.</b>,
+que la Comisión Europea reconoce con un nivel de protección equivalente al europeo (Decisión de Ejecución (UE) 2023/1795).</p>
 <h2>Enlaces externos</h2>
 <p>Las fuentes de las noticias y los botones de X, Discord, WhatsApp o Telegram llevan a otras webs con sus propias políticas de privacidad.
 Al pulsar «Compartir» no enviamos nada: es tu navegador el que abre esa web.</p>
