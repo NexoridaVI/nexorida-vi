@@ -130,7 +130,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn('href="https://x.com/NEXORIAVI"', home)
         # La hora es la de los datos de los ports (campo 'updated' de PortWatch), no la de generación.
         self.assertIn('data-updated="2026-11-27T08:00:00+00:00"', home)  # último cambio real: hora de PortWatch Lab
-        self.assertIn("<span>Actualizado <b>hace 2 h</b></span>", home)
+        self.assertIn("<span><span class=\"live-w\">Actualizado </span><b>hace 2 h</b></span>", home)
 
     def test_refuses_foreign_out_dir(self):
         with tempfile.TemporaryDirectory() as tmp:

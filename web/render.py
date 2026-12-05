@@ -269,7 +269,7 @@ def live_pill(ctx: Ctx, cls: str = "") -> str:
     title = (f"Último cambio real en los datos: {fecha_corta(src)} a las {src:%H:%M} UTC · "
              f"comprobado por última vez el {fecha_corta(built)} a las {built:%H:%M} UTC")
     return (f'<span class="live {cls}" data-updated="{src.isoformat()}" title="{esc(title)}">'
-            f'<i aria-hidden="true"></i><span>Actualizado <b>{esc(hace((built - src).total_seconds()))}</b></span></span>')
+            f'<i aria-hidden="true"></i><span><span class="live-w">Actualizado </span><b>{esc(hace((built - src).total_seconds()))}</b></span></span>')
 
 
 def layout(ctx: Ctx, page: Page) -> str:
