@@ -166,6 +166,8 @@ main > section { margin-block: 56px; }
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0, 0, 0, .5) 75%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0, 0, 0, .5) 75%, transparent 100%); }
 .bg-credit { position: absolute; right: 0; bottom: -28px; margin: 0; font-size: .72rem; color: rgba(255, 255, 255, .45); }
+.pbg-ports { --pbg: url("secciones/ports-1920.jpg"); --pbg-m: url("secciones/ports-960.jpg"); }
+.pbg-radar { --pbg: url("secciones/radar-1920.jpg"); --pbg-m: url("secciones/radar-960.jpg"); }
 .pbg-seguridad { --pbg: url("secciones/seguridad-1920.jpg"); --pbg-m: url("secciones/seguridad-960.jpg"); }
 .pbg-comunidad { --pbg: url("secciones/comunidad-1920.jpg"); --pbg-m: url("secciones/comunidad-960.jpg"); }
 .trap { display: flex; gap: 16px; align-items: flex-start; height: 100%; }
@@ -802,5 +804,7 @@ img.article-cover { aspect-ratio: 16 / 7; }
   .hr-slide, .hr-slide.is-on, .hr-slide.is-out { transform: none; }
 }
 
+/* Entre tablet y escritorio pequeño caben los 7 enlaces: menos aire y sin la palabra «Actualizado» */
+@media (min-width: 961px) and (max-width: 1240px) { .nav { gap: 0; } .nav a { padding: 8px 9px; font-size: .9rem; } .topbar-cta .live-w { display: none; } }
 @media (max-width: 420px) { .topbar-cta .live-w { display: none; } }
 @media (max-width: 380px) { .footer-links { column-gap: 20px; } }

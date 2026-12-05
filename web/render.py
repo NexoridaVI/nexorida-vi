@@ -95,6 +95,7 @@ class Page:
 
 
 NAV = [
+    ("", "Inicio", "inicio"),
     ("gta-6-pc-fecha-de-salida/", "Radar PC", "radar"),
     ("gta-6-online/", "GTA 6 Online", "online"),
     ("ports/", "Ports", "ports"),
@@ -1114,7 +1115,8 @@ def page_ports(ctx: Ctx) -> Page:
     watch = sorted([p for p in t.projects if p.tier == "tracked" and not p.nuked], key=lambda p: -p.score)
     watch_table = ranking_table(page, watch, show_rank=False, caption="Proyectos en observación", ctx=ctx) if watch else ""
     page.body = f"""
-<section class="page-head">
+<section class="page-head has-bg">
+  {head_bg("ports")}
   <p class="kicker"><span class="dot"></span>Probado por la comunidad</p>
   <h1>Ports de GTA VI para PC: <span class="grad">la carrera</span></h1>
   <p class="lead">Desde el 30 de noviembre, la clasificación la decide la comunidad: {fmt_num(lab.testers_total)} probadores han enviado

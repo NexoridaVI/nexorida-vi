@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from .data import fecha_corta, fecha_larga, safe_source_url
-from .render import TIPO, Ctx, Page, esc, section_head, time_tag
+from .render import TIPO, Ctx, Page, esc, head_bg, section_head, time_tag
 
 ESTADOS = {
     # clave: (etiqueta, clase CSS, cuenta como señal de PC)
@@ -209,7 +209,8 @@ def cabecera(ctx: Ctx, radar: dict, hoy: date) -> str:
     if ultimo:
         ult = (f'<p class="rh-last"><span class="rh-k">Último cambio</span> {tt(d(ultimo["fecha"]))} · {esc(ultimo["titulo"])} '
                f'<a href="#bitacora">Ver la bitácora</a></p>')
-    return f"""<section class="page-head radar-head">
+    return f"""<section class="page-head radar-head has-bg">
+  {head_bg("radar")}
   <p class="kicker"><span class="dot"></span>Radar del PC · revisado {esc(fc(d(est['revisado'])))}</p>
   <h1>GTA VI para PC: <span class="grad">{esc(est['titulo'].lower())}</span></h1>
   <p class="rh-answer">{esc(est['titular'])}.</p>
