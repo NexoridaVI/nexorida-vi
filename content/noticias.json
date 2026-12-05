@@ -1,5 +1,77 @@
 [
   {
+    "slug": "falso-gta-vi-nube-malware-windows",
+    "fecha": "2026-12-04T16:00:00Z",
+    "etiqueta": "Seguridad",
+    "titulo": "Un falso «GTA VI gratis en la nube» infectaba ordenadores con Windows",
+    "entradilla": "Netcraft destapó una campaña de anuncios que prometía jugar gratis a GTA VI en el navegador. En realidad intentaba colar malware en Windows.",
+    "cuerpo": [
+      "La empresa de ciberseguridad publicó su análisis el 4 de diciembre. Los anuncios aparecían en redes sociales y llevaban a webs que se hacían pasar por un portal de juego en la nube. Prometían jugar en el navegador o descargar una supuesta versión de PC de 72 GB, con contadores falsos de jugadores y valoraciones inventadas para dar confianza.",
+      "Al pulsar el botón aparecía una falsa comprobación que imitaba a Cloudflare. Pedía pegar y ejecutar una orden en Windows, una técnica conocida como ClickFix. Esa orden descargaba HijackLoader, un programa malicioso que sirve para instalar otros.",
+      "Netcraft vio la campaña en seis idiomas, entre ellos el español, y usaba muchos dominios desechables. En macOS e iOS la orden no funcionaba: el ataque iba dirigido a Windows. Algunos anuncios se retiraron a las pocas horas de denunciarlos.",
+      "La regla es sencilla: ninguna web legítima te pide ejecutar una orden para demostrar que eres humano. Si te lo piden, cierra la página. GTA VI solo está a la venta en PlayStation 5 y Xbox Series X|S, y Rockstar no ha anunciado ninguna versión de PC ni de juego en la nube.",
+      "NEXORIDA VI no enlaza ni ofrece ports ni descargas. Si quieres repasar las estafas más comunes, tienes nuestra guía de seguridad."
+    ],
+    "fuentes": [
+      {
+        "nombre": "Netcraft",
+        "url": "https://www.netcraft.com/blog/fake-gta-vi-download-use-clickfix-to-deliver-hijackloader"
+      },
+      {
+        "nombre": "Rockstar Games: GTA VI",
+        "url": "https://www.rockstargames.com/VI"
+      }
+    ]
+  },
+  {
+    "slug": "take-two-diez-avisos-dmca-3-diciembre",
+    "fecha": "2026-12-03T20:00:00Z",
+    "etiqueta": "DMCA",
+    "titulo": "Take-Two envía otros diez avisos DMCA: ya son casi 13.900 repositorios retirados",
+    "entradilla": "El 3 de diciembre Take-Two envió diez avisos más a GitHub. Suman ya 22 avisos y 13.892 repositorios retirados, contando las copias.",
+    "cuerpo": [
+      "Los avisos están en el registro público de GitHub. Según el recuento de PC Games Hardware, la ronda del 24 de noviembre afectó a 3.007 repositorios, la del 1 de diciembre a 7.857 y la del 3 de diciembre a 3.028. Las cifras incluyen las copias (forks) de cada proyecto, por eso varían tanto.",
+      "Esta vez cayó también un proyecto que se presentaba como una herramienta de uso general, con unas 1.200 copias. Take-Two sostuvo en su aviso que esa presentación era «engañosa» y que estaba pensado para GTA VI. Como en rondas anteriores, GitHub explicó que no tenía información suficiente para validar la parte sobre sortear protecciones, pero retiró los proyectos por otros motivos de derechos de autor.",
+      "Varios medios han leído en estos avisos una confirmación de GTA VI en PC, porque Take-Two habla de construir una versión de PC funcional antes de su «commercial release» (lanzamiento comercial). Hemos leído el aviso: la frase no dice en qué plataforma será ese lanzamiento. Es una señal, no un anuncio, y la seguimos en el Radar PC.",
+      "Rockstar sigue sin anunciar GTA VI para PC. La ficha oficial solo muestra PlayStation 5 y Xbox Series X|S.",
+      "NEXORIDA VI no enlaza ni ofrece ports ni descargas."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PC Games Hardware",
+        "url": "https://www.pcgameshardware.de/GTA-6-Spiel-55239/News/PC-14000-Repositories-taken-down-Xbox-projects-1561868/"
+      },
+      {
+        "nombre": "PC Gamer",
+        "url": "https://www.pcgamer.com/games/grand-theft-auto/while-issuing-takedowns-against-thousands-of-unofficial-gta-6-port-projects-online-take-two-casually-confirmed-its-own-commercial-release-of-gta-6-on-pc/"
+      },
+      {
+        "nombre": "Rockstar Games: GTA VI",
+        "url": "https://www.rockstargames.com/VI"
+      }
+    ]
+  },
+  {
+    "slug": "gta-online-navidad-2026-monstrociti-gratis",
+    "fecha": "2026-12-03T17:00:00Z",
+    "etiqueta": "Online",
+    "titulo": "GTA Online prepara la Navidad: nieve y un todoterreno gratis desde el 17 de diciembre",
+    "entradilla": "Rockstar anunció la Navidad de GTA Online, el multijugador de GTA V que sí está en PC: nieve y un Maibatsu MonstroCiti gratis del 17 de diciembre al 6 de enero.",
+    "cuerpo": [
+      "Del 3 al 9 de diciembre, los FIB Files dan el doble de GTA$ y RP, y Operation Paper Trail y las misiones de blanqueo de dinero, el triple.",
+      "Del 10 al 16 de diciembre llegan bonificaciones en ventas de carga aérea, en las misiones de Project Overthrow y en los saltos de Junk Energy, entre otras.",
+      "Del 17 de diciembre al 6 de enero, el MonstroCiti todoterreno se reclama gratis en la web Southern San Andreas Super Autos del juego. Las mejoras HSW tienen un 40 % de descuento. A finales de diciembre nevará en todo el mapa, con decoración navideña, modos de temporada y regalos.",
+      "Ojo: todo esto es GTA Online en GTA V. Rockstar no ha dado fechas de un multijugador de GTA VI ni lo ha anunciado para PC.",
+      "NEXORIDA VI no enlaza ni ofrece ports ni descargas."
+    ],
+    "fuentes": [
+      {
+        "nombre": "Rockstar Newswire",
+        "url": "https://www.rockstargames.com/newswire/article/5175ak3855oa57/enjoy-the-holidays-in-gta-online-with-a-free-maibatsu-monstrociti"
+      }
+    ]
+  },
+  {
     "slug": "como-funciona-la-carrera-de-ports",
     "fecha": "2026-12-03T12:00:00Z",
     "etiqueta": "Explicado",
@@ -108,6 +180,24 @@
     ]
   },
   {
+    "slug": "estafas-gta-vi-pc-instaladores-falsos",
+    "fecha": "2026-11-26T12:00:00Z",
+    "etiqueta": "Seguridad",
+    "titulo": "Cuidado con los «instaladores» de GTA VI para PC: son malware",
+    "entradilla": "Con la filtración han aparecido decenas de repositorios, webs y vídeos que prometen GTA VI en PC. Ninguno es real.",
+    "cuerpo": [
+      "Quienes siguen la escena tienen marcada, entre otras, una red de más de 30 repositorios «GTA 6 Switch Version PC Emulator 2026». Son copias idénticas creadas en minutos el 19 de noviembre, se dan estrellas entre ellas para parecer populares y prometen un «instalador para PC».",
+      "También circulan ejecutables sueltos e «instaladores» que se aprovechan de la noticia de la filtración, webs de «GTA 6 PC Version» sin código real y vídeos virales hechos con IA.",
+      "La regla es sencilla: no hay versión oficial de GTA VI para PC y ningún proyecto serio ofrece el juego para descargar. Si algo te pide descargar un .exe, desactivar el antivirus o introducir tus credenciales, es una estafa."
+    ],
+    "fuentes": [
+      {
+        "nombre": "PortWatch VI",
+        "url": "https://portwatch-vi.xyz/"
+      }
+    ]
+  },
+  {
     "slug": "take-two-dmca-leonida-3007-forks",
     "fecha": "2026-11-24T18:00:00Z",
     "etiqueta": "DMCA",
@@ -144,20 +234,26 @@
     ]
   },
   {
-    "slug": "estafas-gta-vi-pc-instaladores-falsos",
-    "fecha": "2026-11-26T12:00:00Z",
-    "etiqueta": "Seguridad",
-    "titulo": "Cuidado con los «instaladores» de GTA VI para PC: son malware",
-    "entradilla": "Con la filtración han aparecido decenas de repositorios, webs y vídeos que prometen GTA VI en PC. Ninguno es real.",
+    "slug": "gta-vi-ventas-primer-dia-3790-millones",
+    "fecha": "2026-11-20T19:28:10Z",
+    "etiqueta": "Radar PC",
+    "titulo": "GTA VI vende 3.790 millones de dólares en su primer día, y solo en consolas",
+    "entradilla": "Take-Two estimó en 3.790 millones de dólares las ventas de GTA VI en su primer día. Antes del estreno ya había vendido 32,5 millones de unidades.",
     "cuerpo": [
-      "Quienes siguen la escena tienen marcada, entre otras, una red de más de 30 repositorios «GTA 6 Switch Version PC Emulator 2026». Son copias idénticas creadas en minutos el 19 de noviembre, se dan estrellas entre ellas para parecer populares y prometen un «instalador para PC».",
-      "También circulan ejecutables sueltos e «instaladores» que se aprovechan de la noticia de la filtración, webs de «GTA 6 PC Version» sin código real y vídeos virales hechos con IA.",
-      "La regla es sencilla: no hay versión oficial de GTA VI para PC y ningún proyecto serio ofrece el juego para descargar. Si algo te pide descargar un .exe, desactivar el antivirus o introducir tus credenciales, es una estafa."
+      "El comunicado se publicó el 20 de noviembre y Take-Two lo presentó también ante la SEC, el regulador bursátil de Estados Unidos. La cifra es una estimación de ventas mundiales hasta el cierre del 19 de noviembre, todas en PlayStation 5 y Xbox Series X|S. Take-Two llamó al estreno «el mayor lanzamiento de entretenimiento de la historia» y destacó la nota de 99 en Metacritic.",
+      "Como referencia, Take-Two dio también las cifras de la saga: GTA V roza los 235 millones de unidades y la serie Grand Theft Auto, los 480 millones.",
+      "Para quien espera la versión de PC, el dato importante es lo que no dice el comunicado. No menciona el PC ni ninguna otra plataforma futura. Las tiendas citadas son PlayStation Store, Microsoft Store, la tienda de Rockstar y las tiendas físicas.",
+      "Con GTA V y Red Dead Redemption 2, Rockstar anunció el PC meses después del estreno en consolas. Puedes ver cuánto tardó con cada juego en nuestro Radar PC.",
+      "NEXORIDA VI no enlaza ni ofrece ports ni descargas."
     ],
     "fuentes": [
       {
-        "nombre": "PortWatch VI",
-        "url": "https://portwatch-vi.xyz/"
+        "nombre": "Take-Two Interactive",
+        "url": "https://www.take2games.com/ir/news/grand-theft-auto-vi-shatters-entertainment-box-office-records"
+      },
+      {
+        "nombre": "SEC: comunicado adjunto al 8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/946581/000162828026075217/exhibit9918k.htm"
       }
     ]
   },

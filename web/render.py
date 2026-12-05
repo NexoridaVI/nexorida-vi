@@ -8,6 +8,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from . import covers as CV
 from . import history as hist_mod
 from .data import (PORTWATCH, Article, Project, Tracker, fecha_corta, fecha_larga, parse_dt, pct,
                    safe_social_url, safe_source_url)
@@ -492,6 +493,7 @@ def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit
 
 def article_card(page: Page, a: Article) -> str:
     return (f'<a class="card news-card" data-tag="{esc(a.tag)}" href="{page.rel("noticias/" + a.slug + "/")}">'
+            f'{CV.portada(a.slug, a.tag, a.title)}'
             f'<span class="chip">{esc(a.tag)}</span><h3>{esc(a.title)}</h3><p>{esc(a.lead)}</p>'
             f'<span class="meta">{time_tag(a.date)}</span></a>')
 
@@ -1252,6 +1254,7 @@ def page_article(ctx: Ctx, a: Article) -> Page:
     page.body = f"""
 <nav class="crumbs" aria-label="Migas"><a href="{page.rel('noticias/')}">Noticias</a> / <span>{esc(a.tag)}</span></nav>
 <article class="article">
+  {CV.portada(a.slug, a.tag, a.title, "article-cover")}
   <header><span class="chip">{esc(a.tag)}</span><h1>{esc(a.title)}</h1><p class="lead">{esc(a.lead)}</p>
   <p class="meta">{time_tag(a.date, long=True)} · {reading_minutes(a)} min de lectura · NEXORIDA VI</p>
   {share_links(ctx, url, a.title)}</header>
