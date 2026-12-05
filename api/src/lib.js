@@ -150,6 +150,34 @@ export function hoyMadrid(ms = Date.now()) {
     .format(new Date(ms));
 }
 
+// Predicción del radar: rondas semanales (de lunes a domingo, hora de Madrid) con tramos fijos para poder comparar
+// cómo cambia la opinión. Un tramo deja de votarse cuando pasa su fecha («hasta»); el índice nunca cambia.
+export const PREDICCION = {
+  texto: "¿Cuándo anunciará Rockstar GTA VI para PC?",
+  opciones: [
+    { texto: "Antes de que acabe 2026", hasta: "2026-12-31" },
+    { texto: "Entre enero y marzo de 2027", hasta: "2027-03-31" },
+    { texto: "Entre abril y junio de 2027", hasta: "2027-06-30" },
+    { texto: "En la segunda mitad de 2027", hasta: "2027-12-31" },
+    { texto: "En 2028 o más tarde" },
+    { texto: "No lo sé" },
+  ],
+};
+
+/** Lunes (AAAA-MM-DD) de la semana en curso en Madrid: identifica la ronda de la predicción. */
+export function lunesMadrid(ms = Date.now()) {
+  const [y, m, d] = hoyMadrid(ms).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function sumarDias(iso, n) {
+  const dt = new Date(iso + "T00:00:00Z");
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return dt.toISOString().slice(0, 10);
+}
+
 export function rutaSegura(next) {
   const n = String(next || "/comunidad/");
   return n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") && n.length < 200 ? n : "/comunidad/";

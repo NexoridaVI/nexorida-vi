@@ -26,14 +26,39 @@ document.addEventListener("DOMContentLoaded", function () {
   tick();
   setInterval(tick, 30000);
 
-  // Contador de días desde el lanzamiento en consolas (fecha del calendario del visitante).
+  // «Hoy» en Madrid (AAAA-MM-DD), igual que en la web generada y en la API.
+  var hoyMadrid = (function () {
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+    catch (e) { var n = new Date(); return n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2); }
+  })();
+  var civil = function (iso) { var p = String(iso).split("-").map(Number); return p.length === 3 && !p.some(isNaN) ? Date.UTC(p[0], p[1] - 1, p[2]) : NaN; };
+
+  // Contador de días desde el lanzamiento en consolas.
   $$("[data-days-since]").forEach(function (el) {
-    var p = el.getAttribute("data-days-since").split("-").map(Number);
-    if (p.length !== 3 || p.some(isNaN)) return;
-    var now = new Date();
-    var days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(p[0], p[1] - 1, p[2])) / 86400000);
+    var days = Math.round((civil(hoyMadrid) - civil(el.getAttribute("data-days-since"))) / 86400000);
     if (days >= 0) el.textContent = String(days);
   });
+
+  // Radar del PC: «si Rockstar lo anunciara el…». Suma a la fecha elegida lo que tardó cada juego del anuncio a la salida.
+  var calc = document.querySelector("[data-calc]");
+  var calcIn = calc && calc.querySelector("input[type=date]");
+  if (calcIn) {
+    var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    var pinta = function () {
+      var p = (calcIn.value || "").split("-").map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return;
+      $$("[data-lead]", calc).forEach(function (li) {
+        var f = new Date(Date.UTC(p[0], p[1] - 1, p[2] + Number(li.getAttribute("data-lead"))));
+        var b = li.querySelector("b");
+        if (b && !isNaN(f)) b.textContent = f.getUTCDate() + " " + MES[f.getUTCMonth()] + " " + f.getUTCFullYear();
+      });
+    };
+    // Si la web se generó otro día, parte de hoy (en Madrid, como el resto del radar).
+    if (calcIn.value < hoyMadrid) { calcIn.value = hoyMadrid; calcIn.min = hoyMadrid; }
+    calcIn.addEventListener("input", pinta);
+    calcIn.addEventListener("change", pinta);
+    pinta();
+  }
 
   // Menú móvil.
   var menuBtn = document.querySelector(".menu-btn");

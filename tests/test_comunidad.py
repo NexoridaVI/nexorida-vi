@@ -96,7 +96,10 @@ class ComunidadOnTest(unittest.TestCase):
             self.assertIn('data-c="home"', home)
             self.assertIn("comunidad.js", home)
             radar = (out / "gta-6-pc-fecha-de-salida" / "index.html").read_text(encoding="utf-8")
-            self.assertNotIn("comunidad.js", radar)
+            self.assertIn('class="card pred radar-pred"', radar)  # la predicción del radar usa la API
+            self.assertIn("comunidad.js", radar)
+            noticias = (out / "noticias" / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("comunidad.js", noticias)
             priv = (out / "privacidad" / "index.html").read_text(encoding="utf-8")
             self.assertIn("nx_s", priv)
             self.assertIn("identify", priv)

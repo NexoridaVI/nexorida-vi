@@ -1,90 +1,231 @@
 {
+  "_nota": "Radar del PC. Todo con fuente. Al cambiar algo real: actualizar «estado», la fuente afectada en «vigilancia» (con su «revisado») y añadir una entrada al principio de «bitacora» (solo cambios reales, no revisiones sin novedades). Si Rockstar anuncia el PC: anunciado=true + fecha_anuncio (+ fecha_pc si la da), revisar «titulo», «titular», «resumen», «items» y «faq», y cerrar la predicción poniendo PREDICCION_ACTIVA = \"0\" en api/wrangler.toml y desplegando el Worker. Las cuentas con precedentes son cuentas, nunca predicciones. Fechas históricas: las de Norteamérica cuando difieren por región.",
   "estado": {
     "titulo": "Sin fecha oficial",
-    "resumen": "Rockstar no ha anunciado GTA VI para PC. El juego salió el 19 de noviembre de 2026 solo en PS5 y Xbox Series X|S. El único plazo que circula es un informe de GamesBeat que apunta al primer trimestre de 2027, sin confirmación oficial; en sus avisos DMCA del 1 de diciembre, Take-Two alude a su propio «lanzamiento comercial», sin dar fecha.",
-    "revisado": "2026-12-03"
+    "titular": "Rockstar aún no ha anunciado GTA VI para PC",
+    "resumen": "GTA VI salió el 19 de noviembre de 2026 solo en PS5 y Xbox Series X|S. Rockstar no ha anunciado una versión nativa para PC: no hay fecha, ni ficha en tiendas de PC, ni requisitos. Un informe de GamesBeat con cuatro fuentes anónimas habla de enero a marzo de 2027, sin confirmación oficial.",
+    "revisado": "2026-12-05",
+    "anunciado": false,
+    "fecha_pc": "",
+    "requisitos": false,
+    "fuente": {
+      "nombre": "Rockstar Games",
+      "url": "https://www.rockstargames.com/VI"
+    },
+    "fecha_anuncio": ""
   },
   "lanzamiento_consolas": "2026-11-19",
   "ventana_rumor": {
     "desde": "2027-01-01",
     "hasta": "2027-03-31",
-    "nombre": "GamesBeat"
+    "nombre": "GamesBeat",
+    "publicado": "2026-10-13",
+    "actualizado": "2026-11-18",
+    "texto": "GamesBeat, citando a cuatro fuentes anónimas del sector, informó de que Rockstar apunta a lanzar GTA VI en PC en el primer trimestre de 2027. Rockstar no lo ha confirmado.",
+    "url": "https://gamesbeat.com/grand-theft-auto-vis-pc-release-is-slated-for-q1-2027/"
   },
+  "sec": {
+    "cik": "0000946581",
+    "revisado": "2026-12-05",
+    "nota": "En la tabla de lanzamientos de los resultados del 9 nov 2026, GTA VI figura solo en PS5 y Xbox Series X|S.",
+    "revisados": [
+      "0001628280-26-075217",
+      "0001628280-26-072254",
+      "0001628280-26-072175"
+    ]
+  },
+  "proxima_cita": {
+    "fecha": "",
+    "titulo": "Resultados del tercer trimestre fiscal de Take-Two",
+    "texto": "Take-Two aún no ha publicado la fecha. Los resultados del mismo trimestre del año pasado se presentaron el 3 de febrero de 2026. En esas presentaciones Take-Two publica su tabla de lanzamientos con plataformas.",
+    "url": "https://www.take2games.com/ir",
+    "url_previa": "https://www.nasdaq.com/press-release/take-two-interactive-software-inc-report-third-quarter-fiscal-year-2026-results"
+  },
+  "vigilancia": [
+    {
+      "grupo": "Rockstar y Take-Two",
+      "fuentes": [
+        {
+          "nombre": "Web oficial y Newswire de Rockstar",
+          "estado": "no",
+          "evidencia": "La ficha oficial de GTA VI solo indica PS5 y Xbox Series X|S. La última novedad publicada (3 dic) es de productos oficiales, no del PC.",
+          "revisado": "2026-12-05",
+          "url": "https://www.rockstargames.com/VI",
+          "precedente": "RDR2 (2019) y Red Dead Redemption (2024) se anunciaron por sorpresa en el Newswire, 32 y 21 días antes de salir en PC."
+        },
+        {
+          "nombre": "Resultados e informes de Take-Two",
+          "estado": "no",
+          "evidencia": "En la tabla de lanzamientos de los resultados del 9 nov 2026, GTA VI figura solo en PS5 y Xbox Series X|S.",
+          "revisado": "2026-12-05",
+          "url": "https://www.take2games.com/ir/news/take-two-interactive-software-inc-reports-results-fiscal-4",
+          "precedente": "San Andreas se confirmó para PC en unos resultados de Take-Two (9 sep 2004), antes incluso de salir en PS2.",
+          "precedente_url": "https://www.sec.gov/Archives/edgar/data/946581/000115752304008407/a4717460ex99.txt",
+          "sec": true
+        }
+      ]
+    },
+    {
+      "grupo": "Tiendas de PC",
+      "fuentes": [
+        {
+          "nombre": "Steam",
+          "estado": "no",
+          "evidencia": "No hay ficha de GTA VI en Steam.",
+          "revisado": "2026-12-05",
+          "url": "https://store.steampowered.com/search/?term=Grand+Theft+Auto+VI",
+          "precedente": "El primer registro de la app de GTA V en SteamDB es del 18 dic 2013, casi seis meses antes del anuncio (no consta que fuera visible al público entonces). La ficha de RDR2 apareció 3 días después del anuncio.",
+          "precedente_url": "https://steamdb.info/app/271590/history/"
+        },
+        {
+          "nombre": "Epic Games Store",
+          "estado": "no",
+          "evidencia": "No hay ficha de GTA VI en el catálogo público de Epic.",
+          "revisado": "2026-12-05",
+          "url": "https://store.epicgames.com/browse?q=gta&sortBy=releaseDate&sortDir=DESC",
+          "precedente": "Rockstar nombró Epic como tienda de RDR2 el mismo día del anuncio de PC."
+        },
+        {
+          "nombre": "Rockstar Store",
+          "estado": "no",
+          "evidencia": "La tienda pública de Rockstar solo vende GTA VI para consolas.",
+          "revisado": "2026-12-05",
+          "url": "https://store.rockstargames.com/game/buy-gta-vi",
+          "precedente": "La reserva de RDR2 para PC se abrió en el Launcher 5 días después del anuncio.",
+          "precedente_url": "https://www.rockstargames.com/newswire/article/398a45525ka319/Red-Dead-Redemption-2-For-PC-Now-Available-to-Pre-Purchase-via-the-Roc"
+        }
+      ]
+    },
+    {
+      "grupo": "Clasificaciones por edades",
+      "fuentes": [
+        {
+          "nombre": "PEGI (Europa)",
+          "estado": "no",
+          "evidencia": "La ficha de GTA VI solo incluye consolas.",
+          "revisado": "2026-12-05",
+          "url": "https://pegi.info/search-pegi?id=112953"
+        },
+        {
+          "nombre": "ESRB (EE. UU.)",
+          "estado": "no",
+          "evidencia": "La ficha de GTA VI solo incluye consolas.",
+          "revisado": "2026-12-05",
+          "url": "https://www.esrb.org/ratings/41627/grand-theft-auto-vi/"
+        },
+        {
+          "nombre": "Clasificación de Australia",
+          "estado": "ambiguo",
+          "evidencia": "La ficha de Rockstar dice «Multi Platform», que no especifica PC. Otras fichas con el mismo nombre no son de Rockstar.",
+          "revisado": "2026-12-05",
+          "url": "https://www.classification.gov.au/titles/grand-theft-auto-vi-12",
+          "precedente": "Con RDR2, la prensa detectó una nueva ficha australiana 10 días antes del anuncio de PC.",
+          "precedente_url": "https://www.shacknews.com/article/114111/red-dead-redemption-2-pc-version-australian-rating-spotted"
+        },
+        {
+          "nombre": "Clasificación de Corea (GCRB)",
+          "estado": "sin_verificar",
+          "evidencia": "Yonhap informó de la clasificación del juego, pero no hemos podido ver en la ficha original para qué plataformas es.",
+          "revisado": "2026-12-05",
+          "url": "https://www.yna.co.kr/amp/view/AKR20261016147100017"
+        }
+      ]
+    }
+  ],
+  "bitacora": [
+    {
+      "fecha": "2026-12-01",
+      "titulo": "Take-Two habla de su «lanzamiento comercial»",
+      "texto": "En sus avisos DMCA contra un port no oficial, Take-Two dice que se intenta crear una versión de PC antes de su «lanzamiento comercial». No es un anuncio y no da fecha ni plataforma.",
+      "fuente": {
+        "nombre": "Aviso DMCA de Take-Two (registro público de GitHub)",
+        "url": ""
+      }
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "GTA VI sale solo en consolas",
+      "texto": "GTA VI llega a PS5 y Xbox Series X|S. Sin versión nativa para PC: desde una Xbox Series X|S se puede transmitir a un PC con Remote Play, y en Xbox One se juega por la nube de Xbox.",
+      "fuente": {
+        "nombre": "Xbox Wire",
+        "url": "https://news.xbox.com/en-us/2026/11/23/grand-theft-auto-vi-xbox-cloud-and-remote-play/"
+      }
+    },
+    {
+      "fecha": "2026-11-09",
+      "titulo": "Take-Two mantiene GTA VI solo en consolas",
+      "texto": "Los resultados del segundo trimestre fiscal listan GTA VI solo para PS5 y Xbox Series X|S.",
+      "fuente": {
+        "nombre": "Take-Two",
+        "url": "https://www.take2games.com/ir/news/take-two-interactive-software-inc-reports-results-fiscal-4"
+      }
+    },
+    {
+      "fecha": "2026-10-13",
+      "titulo": "GamesBeat: PC en el primer trimestre de 2027",
+      "texto": "Un informe con cuatro fuentes anónimas sitúa la versión de PC entre enero y marzo de 2027. Actualizado el 18 de noviembre. Sin confirmación oficial.",
+      "fuente": {
+        "nombre": "GamesBeat",
+        "url": "https://gamesbeat.com/grand-theft-auto-vis-pc-release-is-slated-for-q1-2027/"
+      }
+    }
+  ],
   "items": [
     {
       "tipo": "confirmado",
-      "fecha": "2026-11-20",
-      "titulo": "GTA VI no está disponible en PC",
-      "texto": "De forma nativa solo se puede jugar en PS5 y Xbox Series X|S. En Xbox One se puede jugar por la nube (Cloud Gaming).",
+      "fecha": "2026-12-05",
+      "titulo": "GTA VI no tiene versión nativa para PC",
+      "texto": "Rockstar solo lo vende para PS5 y Xbox Series X|S. Quien tenga una Xbox Series X|S con el juego puede transmitirlo a un PC con Remote Play: se ejecuta en la consola, no en el PC. En Xbox One se juega por la nube de Xbox.",
       "fuente": {
-        "nombre": "VGC",
-        "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
+        "nombre": "Xbox Wire",
+        "url": "https://news.xbox.com/en-us/2026/11/23/grand-theft-auto-vi-xbox-cloud-and-remote-play/"
       }
     },
     {
       "tipo": "confirmado",
-      "fecha": "2026-11-20",
-      "titulo": "Rockstar no ha anunciado la versión de PC",
-      "texto": "No hay anuncio, fecha, ficha en tiendas de PC ni requisitos oficiales.",
+      "fecha": "2026-11-09",
+      "titulo": "Take-Two lo lista solo para consolas",
+      "texto": "En la tabla de lanzamientos de sus resultados del 9 de noviembre, Take-Two indica PS5 y Xbox Series X|S para GTA VI. El PC no aparece.",
       "fuente": {
-        "nombre": "VGC",
-        "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
+        "nombre": "Take-Two, resultados del 2.º trimestre fiscal 2027",
+        "url": "https://www.take2games.com/ir/news/take-two-interactive-software-inc-reports-results-fiscal-4"
+      }
+    },
+    {
+      "tipo": "contexto",
+      "fecha": "2026-11-09",
+      "titulo": "Zelnick remite a Rockstar",
+      "texto": "Preguntado por los plazos del PC, el director de Take-Two respondió que esas preguntas las resuelven sus sellos «a su debido tiempo». No confirma ni descarta nada.",
+      "fuente": {
+        "nombre": "GamesBeat (entrevista)",
+        "url": "https://gamesbeat.com/gta-vi-awareness-and-participation-is-very-strong-indeed-strauss-zelnick-exclusive-interview/"
+      }
+    },
+    {
+      "tipo": "rumor",
+      "fecha": "2026-10-13",
+      "titulo": "GamesBeat: PC en el primer trimestre de 2027",
+      "texto": "Según GamesBeat, que cita a cuatro fuentes anónimas del sector, Rockstar apunta a lanzar en PC entre enero y marzo de 2027. Rockstar no lo ha confirmado.",
+      "fuente": {
+        "nombre": "GamesBeat",
+        "url": "https://gamesbeat.com/grand-theft-auto-vis-pc-release-is-slated-for-q1-2027/"
       }
     },
     {
       "tipo": "contexto",
       "fecha": "2026-12-01",
-      "titulo": "Take-Two alude a un «lanzamiento comercial» en sus avisos DMCA",
-      "texto": "En los avisos DMCA que llevaron a GitHub a retirar VIctory, Take-Two dice que se intenta crear una versión de PC funcional «antes del lanzamiento comercial de Take-Two». No es un anuncio ni da fecha ni plataforma concreta.",
+      "titulo": "El «lanzamiento comercial» de los avisos DMCA",
+      "texto": "Take-Two escribió que se intenta crear una versión de PC «antes del lanzamiento comercial de Take-Two». Es una frase de un documento legal: no es un anuncio, ni da fecha ni plataforma.",
       "fuente": {
         "nombre": "Aviso DMCA de Take-Two, registro público de GitHub (1 dic 2026)",
         "url": ""
       }
     },
     {
-      "tipo": "rumor",
-      "fecha": "2026-10-14",
-      "titulo": "GamesBeat: PC en el primer trimestre de 2027",
-      "texto": "Según GamesBeat, que cita a cuatro fuentes anónimas del sector, Rockstar apunta a lanzar en PC entre enero y finales de marzo de 2027. Rockstar no lo ha confirmado.",
-      "fuente": {
-        "nombre": "Notebookcheck (sobre el informe de GamesBeat)",
-        "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"
-      }
-    },
-    {
       "tipo": "contexto",
       "fecha": "2026-11-20",
-      "titulo": "Take-Two: primero consolas",
-      "texto": "Strauss Zelnick, director de Take-Two, ha explicado que los juegos llegan antes a consola porque ahí está el «público principal» de GTA. Un exproductor de Rockstar, John Ricchio, dijo que la política del estudio es centrarse primero en consolas y hacer la versión de PC después.",
-      "fuente": {
-        "nombre": "VGC",
-        "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
-      }
-    },
-    {
-      "tipo": "opinion",
-      "titulo": "¿Adelantar el PC por los ports no oficiales?",
-      "texto": "Un exresponsable técnico de GTA sugiere que Rockstar podría adelantar la versión de PC para frenar los ports no oficiales. Es una opinión, no un dato.",
-      "fuente": {
-        "nombre": "GamesRadar+",
-        "url": "https://www.gamesradar.com/games/grand-theft-auto/rockstar-could-release-gta-6-on-pc-sooner-to-head-off-ai-ports-former-grand-theft-auto-lead-suggests-i-think-i-would-be-concerned/"
-      }
-    },
-    {
-      "tipo": "falso",
-      "fecha": "2026-11-26",
-      "titulo": "«Descarga GTA VI para PC»",
-      "texto": "No existe ninguna versión oficial para PC. Los «instaladores», «cracks» y webs de «GTA 6 PC Version» son estafas o malware.",
-      "fuente": {
-        "nombre": "VGC",
-        "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
-      }
-    },
-    {
-      "tipo": "falso",
-      "fecha": "2026-11-26",
-      "titulo": "«Requisitos oficiales de GTA VI para PC»",
-      "texto": "Rockstar no ha publicado requisitos. Cualquier tabla que circule es una estimación.",
+      "titulo": "Primero consolas, por costumbre",
+      "texto": "Strauss Zelnick ha explicado que los juegos llegan antes a consola porque ahí está el público principal de GTA. Un exproductor de Rockstar, John Ricchio, dijo que la política del estudio es hacer el PC después.",
       "fuente": {
         "nombre": "VGC",
         "url": "https://www.videogameschronicle.com/guide/gta-6-pc-version/"
@@ -93,41 +234,210 @@
   ],
   "precedentes": [
     {
-      "juego": "GTA IV",
-      "consola": "2008-04-29",
-      "pc": "2008-12-02"
+      "juego": "GTA III",
+      "corto": "GTA III",
+      "tipo": "port",
+      "consola": "2001-10-22",
+      "anuncio_pc": "2002-01-14",
+      "anuncio_aprox": true,
+      "pc": "2002-05-21",
+      "como": "Confirmado por Take-Two (fecha de la primera noticia)",
+      "fuentes": [
+        {
+          "nombre": "GameSpot",
+          "url": "https://www.gamespot.com/articles/grand-theft-auto-iii-heads-to-the-pc/1100-2838873/"
+        },
+        {
+          "nombre": "Rockstar, salida en PC",
+          "url": "https://ir.take2games.com/static-files/8f1a3e16-66c5-42ec-9f8f-9b63311149bd"
+        },
+        {
+          "nombre": "Fecha en tiendas (GameSpot)",
+          "url": "https://www.gamespot.com/articles/grand-theft-auto-iii-to-hit-stores-may-21/1100-2862865/"
+        }
+      ]
     },
     {
-      "juego": "Red Dead Redemption 2",
-      "consola": "2018-10-26",
-      "pc": "2019-11-05"
+      "juego": "GTA Vice City",
+      "corto": "Vice City",
+      "tipo": "port",
+      "consola": "2002-10-29",
+      "anuncio_pc": "2003-02-18",
+      "pc": "2003-05-13",
+      "como": "Comunicado de Rockstar",
+      "fuentes": [
+        {
+          "nombre": "Anuncio de PC",
+          "url": "https://ir.take2games.com/static-files/1e7abaef-f849-4047-b556-1be2c2c244e5"
+        },
+        {
+          "nombre": "Salida en PC",
+          "url": "https://ir.take2games.com/static-files/db4c1573-1c72-4445-b423-6d1e13a6663a"
+        }
+      ]
+    },
+    {
+      "juego": "GTA San Andreas",
+      "corto": "San Andreas",
+      "tipo": "port",
+      "consola": "2004-10-26",
+      "anuncio_pc": "2004-09-09",
+      "pc": "2005-06-07",
+      "como": "Resultados trimestrales de Take-Two",
+      "fuentes": [
+        {
+          "nombre": "Resultados de Take-Two (SEC)",
+          "url": "https://www.sec.gov/Archives/edgar/data/946581/000115752304008407/a4717460ex99.txt"
+        },
+        {
+          "nombre": "Salida en PC",
+          "url": "https://ir.take2games.com/static-files/1c51bb96-ce76-4be3-9611-43565851c460"
+        }
+      ]
+    },
+    {
+      "juego": "GTA IV",
+      "corto": "GTA IV",
+      "tipo": "port",
+      "consola": "2008-04-29",
+      "anuncio_pc": "2008-08-06",
+      "pc": "2008-12-02",
+      "como": "Comunicado de Rockstar",
+      "retrasos": "Del 18 de noviembre al 2 de diciembre de 2008",
+      "fuentes": [
+        {
+          "nombre": "Anuncio de PC",
+          "url": "https://ir.take2games.com/static-files/e80f52bf-a3b2-49a9-83ca-78cad7c6d486"
+        },
+        {
+          "nombre": "Retraso (Engadget)",
+          "url": "https://www.engadget.com/2008-10-30-rockstar-gta-iv-pc-delayed-to-dec-2.html"
+        }
+      ]
+    },
+    {
+      "juego": "L.A. Noire",
+      "corto": "L.A. Noire",
+      "tipo": "port",
+      "consola": "2011-05-17",
+      "anuncio_pc": "2011-06-23",
+      "pc": "2011-11-08",
+      "como": "Comunicado de Rockstar («este otoño»)",
+      "fuentes": [
+        {
+          "nombre": "Anuncio de PC",
+          "url": "https://ir.take2games.com/static-files/0f02ad80-d871-43d0-b3e4-32e886bd3fa5"
+        },
+        {
+          "nombre": "Salida en PC",
+          "url": "https://ir.take2games.com/static-files/ef4baadc-fe6b-436b-bd88-0eddb6b27722"
+        }
+      ]
+    },
+    {
+      "juego": "Max Payne 3",
+      "corto": "Max Payne 3",
+      "tipo": "simultaneo",
+      "consola": "2012-05-15",
+      "anuncio_pc": "2009-03-23",
+      "pc": "2012-06-01",
+      "como": "Anunciado a la vez para las tres plataformas",
+      "retrasos": "Se anunció para el invierno de 2009; en Norteamérica, el PC pasó del 29 de mayo al 1 de junio de 2012",
+      "fuentes": [
+        {
+          "nombre": "Comunicado original",
+          "url": "https://www.webwire.com/ViewPressRel.asp?aId=90540"
+        },
+        {
+          "nombre": "Retraso (Shacknews)",
+          "url": "https://www.shacknews.com/article/73919/max-payne-3-pc-delayed-to-june-1"
+        }
+      ]
     },
     {
       "juego": "GTA V",
+      "corto": "GTA V",
+      "tipo": "port",
       "consola": "2013-09-17",
-      "pc": "2015-04-14"
+      "anuncio_pc": "2014-06-09",
+      "pc": "2015-04-14",
+      "como": "E3 2014 y Newswire («este otoño»)",
+      "retrasos": "Otoño de 2014 → 27 ene → 24 mar → 14 abr 2015",
+      "fuentes": [
+        {
+          "nombre": "Newswire de Rockstar",
+          "url": "https://www.rockstargames.com/newswire/article/o349k552525a57/Grand-Theft-Auto-V-Coming-this-Fall-to-PlayStation-4-Xbox"
+        },
+        {
+          "nombre": "Cronología de retrasos (Ars Technica)",
+          "url": "https://arstechnica.com/gaming/2015/02/the-long-bouncy-saga-of-pc-grand-theft-auto-v-delays/"
+        }
+      ]
+    },
+    {
+      "juego": "Red Dead Redemption 2",
+      "corto": "RDR2",
+      "tipo": "port",
+      "consola": "2018-10-26",
+      "anuncio_pc": "2019-10-04",
+      "pc": "2019-11-05",
+      "como": "Newswire de Rockstar, por sorpresa",
+      "fuentes": [
+        {
+          "nombre": "Anuncio de PC",
+          "url": "https://ir.take2games.com/node/26401/pdf"
+        },
+        {
+          "nombre": "Salida en PC",
+          "url": "https://ir.take2games.com/node/26451/pdf"
+        }
+      ]
+    },
+    {
+      "juego": "Red Dead Redemption",
+      "corto": "RDR",
+      "tipo": "catalogo",
+      "consola": "2010-05-18",
+      "anuncio_pc": "2024-10-08",
+      "pc": "2024-10-29",
+      "como": "Newswire de Rockstar (reedición 14 años después)",
+      "fuentes": [
+        {
+          "nombre": "Newswire de Rockstar",
+          "url": "https://www.rockstargames.com/newswire/article/o3314a19koo147/red-dead-redemption-and-undead-nightmare-coming-to-pc-october-29"
+        }
+      ]
     }
+  ],
+  "cuenta_anuncio": [
+    "Red Dead Redemption 2",
+    "GTA IV",
+    "GTA V"
   ],
   "faq": [
     {
       "p": "¿Cuándo sale GTA VI en PC?",
-      "r": "No hay fecha oficial. Rockstar no ha anunciado la versión de PC. Un informe de GamesBeat, con fuentes anónimas, habla del primer trimestre de 2027, pero no está confirmado."
+      "r": "No hay fecha oficial. Rockstar no ha anunciado la versión de PC. Un informe de GamesBeat con fuentes anónimas habla del primer trimestre de 2027, pero no está confirmado."
+    },
+    {
+      "p": "Si Rockstar lo anuncia hoy, ¿cuándo saldría?",
+      "r": "No se sabe: depende de lo que anuncie Rockstar. Como referencia, del anuncio a la salida en PC pasaron 32 días con Red Dead Redemption 2, 118 con GTA IV y 309 con GTA V."
     },
     {
       "p": "¿Se puede jugar GTA VI en PC ahora mismo?",
-      "r": "De forma oficial, no. Existen proyectos de la comunidad que intentan ejecutar en PC una versión filtrada de Xbox, pero no son oficiales, están en desarrollo y Take-Two está retirando repositorios. NEXORIDA VI informa sobre ellos, pero no enlaza ni distribuye nada."
+      "r": "No hay versión oficial para PC. Si tienes una Xbox Series X|S con el juego, puedes transmitirlo a tu PC con Remote Play de Xbox, pero se ejecuta en la consola. Los proyectos de la comunidad que intentan ejecutar en PC una versión filtrada no son oficiales y Take-Two está retirando repositorios; NEXORIDA VI informa sobre ellos, pero no enlaza ni distribuye nada."
     },
     {
       "p": "¿Hay requisitos oficiales de GTA VI para PC?",
-      "r": "No. Rockstar no ha publicado requisitos mínimos ni recomendados. Las tablas que circulan son estimaciones."
+      "r": "No. Rockstar no ha publicado requisitos mínimos ni recomendados. Cualquier tabla que circule es una estimación."
     },
     {
-      "p": "¿Es seguro descargar GTA VI para PC?",
-      "r": "No hay nada oficial que descargar. Cualquier «instalador», «crack» o «versión PC» es, casi con seguridad, una estafa o malware."
+      "p": "¿Hay alguna descarga oficial de GTA VI para PC?",
+      "r": "No. No existe una edición oficial para PC, así que ningún «instalador», «crack» o «versión PC» es el juego oficial. En nuestra guía de seguridad explicamos cómo reconocer estas estafas."
     },
     {
       "p": "¿Cuánto tardó Rockstar en sacar sus otros juegos en PC?",
-      "r": "GTA IV llegó a PC unos 7 meses después que a consola, Red Dead Redemption 2 un año después y GTA V unos 19 meses después."
+      "r": "GTA IV llegó a PC 217 días después que a consolas, Red Dead Redemption 2 375 días después y GTA V 574 días después. En el radar tienes la tabla completa desde GTA III, con la fecha de cada anuncio."
     }
   ]
 }

@@ -207,6 +207,50 @@ test("pregunta del día: un voto por IP o por cuenta, y resultado de la anterior
   assert.equal((await call(req("POST", "/pregunta", { body: { id: HOY, opcion: 9 }, ip: "9.9.9.9" }))).status, 400);
 });
 
+test("predicción del radar: rondas semanales, un voto por IP y tramos vencidos", async () => {
+  let d = await (await call(req("GET", "/prediccion"))).json();
+  assert.equal(d.activa, true);
+  assert.equal(d.ronda, "2026-11-30");   // 5 dic 2026 es sábado: la ronda empezó el lunes 30 nov
+  assert.equal(d.hasta, "2026-12-06");
+  assert.equal(d.votada, null);
+  assert.equal(d.opciones.length, 6);
+  assert.ok(d.opciones.every((o) => o.abierta));
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 1 } }))).status, 200);
+  const otra = await (await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 4 } }))).json();
+  assert.equal(otra.nuevo, false);      // misma IP, misma ronda: no cuenta dos veces
+  await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 4 }, ip: "5.6.7.8" }));
+  d = await (await call(req("GET", "/prediccion"))).json();
+  assert.equal(d.votada, 1);
+  assert.equal(d.votos, 2);
+  assert.deepEqual(d.totales, [0, 1, 0, 0, 1, 0]);
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: "2026-11-23", opcion: 1 }, ip: "7.7.7.7" }))).status, 409);
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 6 }, ip: "7.7.7.7" }))).status, 400);
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: null }, ip: "7.7.7.7" }))).status, 400);
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: "1" }, ip: "7.7.7.7" }))).status, 400);
+  // Con sesión de Discord el voto sigue yendo por IP: no se guarda el ID de la cuenta.
+  const ck = await iniciarSesion();
+  const conCuenta = await (await call(req("GET", "/prediccion", { cookie: ck }))).json();
+  assert.equal(conCuenta.votada, 1);
+  const claves = env.DB.raw.prepare("SELECT clave FROM votos WHERE pregunta_id LIKE 'pred:%'").all().map((r) => r.clave);
+  assert.ok(claves.length && claves.every((c) => c.startsWith("ip:")));
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 1 }, origin: "https://otra.web" }))).status, 403);
+  // La semana siguiente es otra ronda y la anterior pasa al historial.
+  const semana = (r) => handle(r, env, {}, { fetch: fakeFetch, now: () => NOW + 7 * 86400000 });
+  const n = await (await semana(req("GET", "/prediccion"))).json();
+  assert.equal(n.ronda, "2026-12-07");
+  assert.equal(n.votada, null);
+  assert.deepEqual(n.historial, [{ ronda: "2026-11-30", totales: [0, 1, 0, 0, 1, 0], votos: 2 }]);
+  // En 2027 el tramo «antes de que acabe 2026» ya no se puede votar.
+  const en2027 = (r) => handle(r, env, {}, { fetch: fakeFetch, now: () => Date.parse("2027-01-05T12:00:00Z") });
+  const e = await (await en2027(req("GET", "/prediccion"))).json();
+  assert.equal(e.opciones[0].abierta, false);
+  assert.equal((await en2027(req("POST", "/prediccion", { body: { ronda: e.ronda, opcion: 0 } }))).status, 400);
+  // Cerrada tras el anuncio: se puede leer, no votar.
+  env.PREDICCION_ACTIVA = "0";
+  assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 2 }, ip: "8.8.8.8" }))).status, 409);
+  assert.equal((await (await call(req("GET", "/prediccion"))).json()).activa, false);
+});
+
 test("borrar mi cuenta elimina todo lo personal", async () => {
   const ck = await iniciarSesion();
   await call(req("POST", "/grupos", { body: grupoValido, cookie: ck }));

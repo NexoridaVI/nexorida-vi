@@ -1,10 +1,11 @@
 // NEXORIDA VI · API de comunidad en Cloudflare Workers (plan gratuito) con D1.
-// Tablón «Busco grupo», aportes de la comunidad moderados desde Discord, pregunta del día y datos del servidor.
+// Tablón «Busco grupo», aportes de la comunidad moderados desde Discord, pregunta del día, predicción del radar
+// y datos del servidor.
 // La web es estática: si esta API cae, la web sigue funcionando y solo se ocultan las partes interactivas.
 import {
   JUEGOS, REGIONES, ACTIVIDADES, TIPOS_APORTE, LIMITES, HOUR, DAY,
   HttpError, json, corsHeaders, exigirOrigen, leerJson, leerCookie, cookie, hmac, tokenAleatorio,
-  limpiarTexto, motivoRechazo, hoyMadrid, rutaSegura,
+  limpiarTexto, motivoRechazo, hoyMadrid, rutaSegura, PREDICCION, lunesMadrid, sumarDias,
 } from "./lib.js";
 import * as discord from "./discord.js";
 
@@ -55,6 +56,8 @@ async function route(req, env, ctx, url, d) {
   if (p === "/aportes" && m === "POST") return crearAporte(req, env, d);
   if (p === "/pregunta" && m === "GET") return verPregunta(req, env, d);
   if (p === "/pregunta" && m === "POST") return votar(req, env, d);
+  if (p === "/prediccion" && m === "GET") return verPrediccion(req, env, d);
+  if (p === "/prediccion" && m === "POST") return votarPrediccion(req, env, d);
   if (p === "/discord" && m === "GET") return servidor(env, d);
   if (p === "/catalogo" && m === "GET") return json({ juegos: JUEGOS, regiones: REGIONES, actividades: ACTIVIDADES, tipos: TIPOS_APORTE, limites: LIMITES }, 200, { "cache-control": "public, max-age=3600" });
   if (p === "/discord/interacciones" && m === "POST") return interacciones(req, env, d);
@@ -452,6 +455,78 @@ async function votar(req, env, d) {
   const nuevo = !!ins.meta.changes;
   const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`).bind(hoy, clave).first();
   return json({ ok: true, nuevo, pregunta: { ...conTotales(p, await totalesDe(env, hoy)), votada: v ? v.opcion : opcion } });
+}
+
+// ================================================================ predicción del radar del PC
+// Misma privacidad que la pregunta del día: sin cuenta ni cookies, huella HMAC de la IP propia de cada ronda
+// (se borra a los 8 días con la limpieza periódica) y solo se guardan los totales por ronda.
+const PRED = "pred:";
+
+// Siempre por IP (nunca por cuenta de Discord, aunque haya sesión): el voto no se asocia a ninguna persona.
+async function clavePrediccion(req, env, id) {
+  const ip = req.headers.get("cf-connecting-ip") || "0.0.0.0";
+  return "ip:" + (await hmac(env.SESSION_SECRET, `v:${id}:${ip}`));
+}
+
+function totalesArray(filas) {
+  const t = PREDICCION.opciones.map(() => 0);
+  for (const f of filas) if (f.opcion >= 0 && f.opcion < t.length) t[f.opcion] = f.n;
+  return t;
+}
+
+async function historialPrediccion(env, actual) {
+  const { results } = await env.DB.prepare(
+    `SELECT pregunta_id, opcion, n FROM totales WHERE pregunta_id LIKE 'pred:%' AND pregunta_id < ? ORDER BY pregunta_id DESC LIMIT 96`,
+  ).bind(PRED + actual).all();
+  const rondas = new Map();
+  for (const r of results) {
+    const id = r.pregunta_id.slice(PRED.length);
+    if (!rondas.has(id)) rondas.set(id, []);
+    rondas.get(id).push(r);
+  }
+  return [...rondas.entries()].slice(0, 8).map(([ronda, filas]) => {
+    const totales = totalesArray(filas);
+    return { ronda, totales, votos: totales.reduce((a, b) => a + b, 0) };
+  });
+}
+
+async function verPrediccion(req, env, d) {
+  const hoy = hoyMadrid(d.now);
+  const ronda = lunesMadrid(d.now);
+  const activa = env.PREDICCION_ACTIVA !== "0";
+  const totales = totalesArray(await totalesDe(env, PRED + ronda));
+  let votada = null;
+  if (activa) {
+    const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`)
+      .bind(PRED + ronda, await clavePrediccion(req, env, PRED + ronda)).first();
+    votada = v ? v.opcion : null;
+  }
+  return json({
+    activa, texto: PREDICCION.texto, ronda, hasta: sumarDias(ronda, 6),
+    opciones: PREDICCION.opciones.map((o, i) => ({ i, texto: o.texto, abierta: !o.hasta || hoy <= o.hasta })),
+    totales, votos: totales.reduce((a, b) => a + b, 0), votada,
+    historial: await historialPrediccion(env, ronda),
+  });
+}
+
+async function votarPrediccion(req, env, d) {
+  exigirOrigen(env, req);
+  const body = await leerJson(req, 256);
+  if (env.PREDICCION_ACTIVA === "0") throw new HttpError(409, "La votación está cerrada.");
+  const hoy = hoyMadrid(d.now);
+  const ronda = lunesMadrid(d.now);
+  if (body.ronda !== ronda) throw new HttpError(409, "Ha empezado una ronda nueva. Recarga la página para votar.");
+  const opcion = body.opcion;
+  const o = Number.isInteger(opcion) ? PREDICCION.opciones[opcion] : undefined;
+  if (!o || (o.hasta && hoy > o.hasta)) throw new HttpError(400, "Opción no válida.");
+  const id = PRED + ronda;
+  const clave = await clavePrediccion(req, env, id);
+  const [ins] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO votos (pregunta_id, clave, opcion, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`).bind(id, clave, opcion, d.now),
+    env.DB.prepare(`INSERT INTO totales (pregunta_id, opcion, n) SELECT ?, ?, 1 WHERE changes() = 1
+                    ON CONFLICT(pregunta_id, opcion) DO UPDATE SET n = n + 1`).bind(id, opcion),
+  ]);
+  return json({ ok: true, nuevo: !!ins.meta.changes });
 }
 
 // ================================================================ servidor de Discord

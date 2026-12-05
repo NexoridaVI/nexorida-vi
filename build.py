@@ -28,6 +28,8 @@ sys.path.insert(0, str(ROOT))
 
 from web import data as d  # noqa: E402
 from web import history as h  # noqa: E402
+from web import radar as RD  # noqa: E402
+from web import sec as S  # noqa: E402
 from web import lab as L  # noqa: E402
 from web import render as r  # noqa: E402
 
@@ -129,9 +131,10 @@ def preguntas_con_fecha(cfg: dict) -> list[dict]:
 
 def build(out: Path, tracker_path: Path | None = None, now: datetime | None = None,
           history_path: Path | None = None, community_path: Path | None = None,
-          site_overrides: dict | None = None) -> list[str]:
+          site_overrides: dict | None = None, sec_path: Path | None = None) -> list[str]:
     """history_path: historial por port (JSON). Si se da, se le añade la foto de ahora y se guarda en el mismo sitio.
-    community_path: community.json de PortWatch Lab. Sin él: en vivo, o junto al tracker local si existe."""
+    community_path: community.json de PortWatch Lab. Sin él: en vivo, o junto al tracker local si existe.
+    sec_path: envíos de Take-Two a la SEC (EDGAR). Sin él: en vivo, o junto al tracker local si existe."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
@@ -161,6 +164,19 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
             b.slug += "-lab"
         taken.add(b.slug)
     removed = L.removed_list(raw, effort_slugs)
+    sec_docs = None   # None = comprobación no disponible (la página lo dice)
+    cik = (radar.get("sec") or {}).get("cik", "")
+    if sec_path is None and tracker_path is not None:
+        sibling = Path(tracker_path).parent / "sec.json"
+        sec_path = sibling if sibling.is_file() else None
+    try:
+        if sec_path is not None:
+            sec_docs = S.recientes(S.load_file(sec_path), cik)
+        elif tracker_path is None and cik:
+            sec_docs = S.recientes(S.fetch(cik, site.get("contacto_email") or ""), cik)
+    except Exception as e:  # noqa: BLE001 — la SEC nunca debe tumbar la web
+        print(f"Aviso: sin datos de la SEC ({e.__class__.__name__})")
+        sec_docs = None
     hist = h.load(history_path)
     added = h.merge(hist, tracker) + h.merge_lab(hist, lab)
     ctx = r.Ctx(site=site, built=now, tracker=tracker, history=hist, lab=lab, removed=removed,
@@ -171,7 +187,7 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
 
     pages = [
         r.page_home(ctx, radar, articles, online["estado"]["titulo"]),
-        r.page_radar(ctx, radar),
+        RD.page_radar(ctx, radar, sec_docs),
         r.page_online(ctx, online),
         r.page_community(ctx, comunidad),
         r.page_ports(ctx),

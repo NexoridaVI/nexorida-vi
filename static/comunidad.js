@@ -39,7 +39,7 @@
     opts = opts || {};
     var ctrl = window.AbortController ? new AbortController() : null;
     var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
-    var init = { method: opts.method || "GET", credentials: "include", signal: ctrl ? ctrl.signal : undefined, headers: {} };
+    var init = { method: opts.method || "GET", credentials: opts.credentials || "include", signal: ctrl ? ctrl.signal : undefined, headers: {} };
     if (opts.body !== undefined) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
     return fetch(API + path, init).then(function (r) {
       if (t) clearTimeout(t);
@@ -348,6 +348,79 @@
       renderCuenta(); renderGrupos();
     });
   }
+
+  // ------------------------------------------------------------ predicción del radar del PC
+  // Fechas civiles de la ronda (AAAA-MM-DD): se formatean en UTC para que no cambien con la zona del visitante.
+  var fmtCivil = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
+  function semanaTxt(iso) { return fmtCivil.format(new Date(iso + "T00:00:00Z")); }
+  // La predicción nunca manda cookies: el voto va siempre por IP, aunque haya sesión de Discord.
+  function apiPred(opts) { opts = opts || {}; opts.credentials = "omit"; return api("/prediccion", opts); }
+  function prediccionValida(d) {
+    return d && typeof d.texto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.ronda) && /^\d{4}-\d{2}-\d{2}$/.test(d.hasta) &&
+      Array.isArray(d.opciones) && Array.isArray(d.totales) && d.opciones.length === d.totales.length &&
+      d.opciones.every(function (o) { return o && typeof o.texto === "string" && typeof o.i === "number"; }) &&
+      d.totales.every(function (n) { return typeof n === "number" && n >= 0; }) && typeof d.votos === "number";
+  }
+  function cargarPrediccion(el) {
+    return apiPred().then(function (d) {
+      if (!prediccionValida(d)) throw new Error("respuesta no válida");
+      renderPrediccion(el, d);
+    }).catch(function () {
+      fill(el, h("p", { class: "muted", text: "La votación no está disponible ahora mismo. Vuelve en un rato." }));
+    });
+  }
+  function pct(n, total) { return total ? Math.round((n / total) * 100) : 0; }
+
+  function renderPrediccion(el, d) {
+    var box = h("div");
+    var rango = semanaTxt(d.ronda) + " – " + semanaTxt(d.hasta);
+    box.appendChild(h("p", { class: "pred-q", text: d.texto }));
+    if (d.activa && d.votada === null) {
+      var opts = h("div", { class: "pred-opts" });
+      var botones = function (on) { [].forEach.call(opts.querySelectorAll("button"), function (b) { b.disabled = !on; }); };
+      d.opciones.forEach(function (o) {
+        if (!o.abierta) return;
+        opts.appendChild(h("button", { type: "button", class: "btn btn-ghost poll-btn", text: o.texto, on: { click: function () {
+          botones(false);
+          apiPred({ method: "POST", body: { ronda: d.ronda, opcion: o.i } })
+            .then(function () { return cargarPrediccion(el); }, function (e) {
+              if (e.status === 409) return cargarPrediccion(el);   // ha empezado otra ronda: se recarga sola
+              aviso(el, e.message); botones(true);
+            });
+        } } }));
+      });
+      box.appendChild(opts);
+      box.appendChild(h("p", { class: "small muted", text: "Vota para ver qué cree la comunidad esta semana (" + rango + ")." }));
+    } else {
+      box.appendChild(barras({ opciones: d.opciones.map(function (o) { return o.texto; }), totales: d.totales, votos: d.votos }, d.votada));
+      box.appendChild(h("p", { class: "small muted", text: d.votos + (d.votos === 1 ? " voto" : " votos") + " esta semana (" + rango + ")" +
+        (d.activa ? ". El lunes empieza una ronda nueva y puedes volver a votar." : ". La votación está cerrada.") }));
+    }
+    var hist = (Array.isArray(d.historial) ? d.historial : []).filter(function (r) {
+      return r && typeof r.ronda === "string" && Array.isArray(r.totales) && r.totales.length === d.opciones.length && r.votos > 0;
+    });
+    if (hist.length) {
+      var ol = h("ol", { class: "plain" });
+      hist.forEach(function (r) {
+        var stack = h("span", { class: "pred-stack", "aria-hidden": "true" });
+        var resumen = [];
+        r.totales.forEach(function (n, i) {
+          if (!n) return;
+          stack.appendChild(h("i", { class: "pc" + i, style: "width:" + ((n / r.votos) * 100).toFixed(1) + "%", title: d.opciones[i].texto + ": " + pct(n, r.votos) + " %" }));
+          resumen.push(d.opciones[i].texto + " " + pct(n, r.votos) + " %");
+        });
+        ol.appendChild(h("li", null, h("span", { text: "Sem. " + semanaTxt(r.ronda) }), stack,
+          h("span", { text: r.votos + (r.votos === 1 ? " voto" : " votos") }), h("span", { class: "sr-only", text: resumen.join(", ") })));
+      });
+      var key = h("div", { class: "pred-key", "aria-hidden": "true" }, d.opciones.map(function (o) {
+        return h("span", null, h("i", { class: "pc" + o.i }), o.texto);
+      }));
+      box.appendChild(h("div", { class: "pred-hist" }, h("p", { class: "kicker", text: "Cómo ha cambiado la opinión" }), ol, key));
+    }
+    fill(el, box);
+  }
+
+  if (root.classList.contains("radar-pred")) { cargarPrediccion(root); return; }
 
   if (root.classList.contains("home-com")) { renderHome(); return; }
 

@@ -500,72 +500,8 @@ def days_between(a: datetime, b: datetime) -> int:
     return (b.date() - a.date()).days
 
 
-def precedentes(radar: dict) -> list[dict]:
-    launch = parse_dt(radar["lanzamiento_consolas"])
-    out = []
-    for p in radar["precedentes"]:
-        c, pc = parse_dt(p["consola"]), parse_dt(p["pc"])
-        gap = days_between(c, pc)
-        out.append({"juego": p["juego"], "consola": c, "pc": pc, "dias": gap,
-                    "meses": round(gap / 30.44), "proyeccion": launch + timedelta(days=gap)})
-    return out
-
-
 def mes_anio(dt: datetime) -> str:
     return fecha_larga(dt).split(" de ", 1)[1]
-
-
-def radar_roadmap(ctx: Ctx, radar: dict, prec: list[dict]) -> str:
-    """Línea de tiempo visual: lanzamiento en consolas → hoy → ventana rumoreada → fechas «al ritmo de» cada precedente."""
-    launch = parse_dt(radar["lanzamiento_consolas"])
-    win = radar.get("ventana_rumor") or {}
-    w_from, w_to = parse_dt(win.get("desde")), parse_dt(win.get("hasta"))
-    ends = [p["proyeccion"] for p in prec] + ([w_to] if w_to else [])
-    if not ends:
-        return ""
-    end = max(ends) + timedelta(days=45)
-    span = (end - launch).total_seconds()
-
-    def pos(dt: datetime) -> float:
-        return max(0.0, min(100.0, (dt - launch).total_seconds() / span * 100))
-
-    today = min(max(ctx.built, launch), end)
-    band = ""
-    if w_from and w_to:
-        band = (f'<div class="rm-band" style="left:{pos(w_from):.2f}%;width:{pos(w_to) - pos(w_from):.2f}%" '
-                f'title="Ventana rumoreada: {esc(fecha_corta(w_from))} – {esc(fecha_corta(w_to))}">'
-                f'<span>Rumor {esc(win.get("nombre", ""))}{" (plazo vencido)" if ctx.built > w_to + timedelta(days=1) else ""}</span></div>')
-    marks = [(launch, "Sale en consolas", "rm-launch", fecha_corta(launch))]
-    marks += [(p["proyeccion"], f"Ritmo {p['juego']}", "rm-prec", mes_anio(p["proyeccion"])) for p in prec]
-    pins = "".join(
-        f'<div class="rm-pin {cls}{" rm-up" if i % 2 else ""}" style="left:{pos(dt):.2f}%">'
-        f'<i></i><b>{esc(label)}</b><span>{esc(sub)}</span></div>'
-        for i, (dt, label, cls, sub) in enumerate(marks)
-    )
-    # La misma información en lista: se ve en móvil (donde la línea no cabe) y la leen los lectores de pantalla.
-    rows = [(launch, "Sale en consolas", fecha_larga(launch), "launch"),
-            (ctx.built, "Hoy", f"{days_between(launch, ctx.built)} días sin fecha para PC", "today")]
-    if w_from and w_to:
-        vencido = " (plazo vencido)" if ctx.built > w_to + timedelta(days=1) else ""
-        rows.append((w_from, f"Rumor {win.get('nombre', '')}{vencido}",
-                     f"{fecha_corta(w_from)} – {fecha_corta(w_to)}, sin confirmar", "rumor"))
-    rows += [(p["proyeccion"], f"Al ritmo de {p['juego']}", mes_anio(p["proyeccion"]), "prec") for p in prec]
-    items = "".join(
-        f'<li class="rml-{cls}"><b>{esc(label)}</b><span>{esc(sub)}</span></li>'
-        for _dt, label, sub, cls in sorted(rows, key=lambda r: r[0])
-    )
-    return f"""<section>
-  {section_head("Línea de tiempo", "¿Dónde estamos?")}
-  <div class="card roadmap">
-    <div class="rm-track" aria-hidden="true">
-      <div class="rm-line"></div><div class="rm-progress" style="width:{pos(today):.2f}%"></div>
-      {band}{pins}
-      <div class="rm-today" style="left:{pos(today):.2f}%"><span>Hoy</span></div>
-    </div>
-    <ol class="rm-list">{items}</ol>
-    <p class="small muted">Las fechas «al ritmo de» suman a GTA VI la misma espera que tuvo cada juego. Son cuentas, no predicciones; la franja ámbar es el rumor de GamesBeat, no un anuncio.</p>
-  </div>
-</section>"""
 
 
 STAGE_ES = {"groundwork": "Trabajo previo", "loads": "El ejecutable arranca", "boots": "Primeros fotogramas",
@@ -883,15 +819,10 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
     t = ctx.tracker
     ctx.articles = articles
     page = Page("", f"¿Cuándo sale GTA 6 en PC? Radar y ports | {ctx.site['nombre']}", ctx.site["descripcion"], "")
-    launch = parse_dt(radar["lanzamiento_consolas"])
-    days = days_between(launch, ctx.built)
+    from .radar import home_card  # aquí para evitar la importación circular (radar.py usa este módulo)
     est = radar["estado"]
 
     leader_card = lab_leader_card(ctx, page)
-    prec_items = "".join(
-        f'<li><b>{p["meses"]}</b><span>meses</span><em>{esc(p["juego"].replace("Red Dead Redemption 2", "RDR2"))}</em></li>'
-        for p in precedentes(radar)
-    )
     lab = ctx.lab
 
     news = "".join(article_card(page, a) for a in articles[:3])
@@ -922,13 +853,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
     {home_com}
   </div>
   <div class="hero-side">
-    <div class="card counter">
-      <p class="kicker">Esperando la versión de PC</p>
-      <div class="counter-num"><b data-days-since="{launch.date().isoformat()}">{days}</b><span>días</span></div>
-      <p class="counter-sub">desde que salió en consolas ({esc(fecha_corta(launch))})</p>
-      <p class="counter-k">Lo que tardó Rockstar en PC</p>
-      <ul class="prec">{prec_items}</ul>
-    </div>
+    {home_card(ctx, page, radar)}
     {leader_card}
   </div>
 </section>
@@ -1139,67 +1064,6 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
   Todo lo que publica la comunidad pasa antes por moderación.</p>
 </section>
 """
-    return page
-
-
-def page_radar(ctx: Ctx, radar: dict) -> Page:
-    page = Page("gta-6-pc-fecha-de-salida/", "Fecha de salida de GTA 6 en PC: lo confirmado y los rumores",
-                "¿Cuándo sale GTA VI en PC? Lo confirmado, los rumores y lo falso, con fuentes. "
-                "Rockstar aún no ha anunciado la versión de PC.", "", nav="radar",
-                crumbs=[("Radar del PC", "gta-6-pc-fecha-de-salida/")])
-    est = radar["estado"]
-    items = []
-    for it in radar["items"]:
-        label, cls = TIPO.get(it["tipo"], ("Dato", "info"))
-        src = it.get("fuente") or {}
-        url = safe_source_url(src.get("url"))
-        fuente = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(src.get("nombre"))}</a>' if url else esc(src.get("nombre", ""))
-        fecha = time_tag(parse_dt(it.get("fecha"))) if it.get("fecha") else ""
-        items.append(f"""<li class="card tl tl-{cls}"><span class="tag tag-{cls}">{label}</span>
-<h3>{esc(it['titulo'])}</h3><p>{esc(it['texto'])}</p><p class="meta">{fecha}{" · " if fecha else ""}Fuente: {fuente}</p></li>""")
-
-    prec = precedentes(radar)
-    rows = "".join(
-        f'<tr><th scope="row">{esc(p["juego"])}</th><td>{time_tag(p["consola"])}</td><td>{time_tag(p["pc"])}</td>'
-        f'<td class="num">{p["meses"]} meses</td><td>{esc(mes_anio(p["proyeccion"]))}</td></tr>'
-        for p in prec
-    )
-    faq = "".join(f'<details class="card faq"><summary>{esc(q["p"])}</summary><p>{esc(q["r"])}</p></details>' for q in radar["faq"])
-    roadmap = radar_roadmap(ctx, radar, prec)
-
-    page.body = f"""
-<section class="page-head">
-  <p class="kicker"><span class="dot"></span>Radar del PC · revisado {esc(fecha_corta(parse_dt(est['revisado'])))}</p>
-  <h1>GTA VI para PC: <span class="grad">{esc(est['titulo'].lower())}</span></h1>
-  <p class="lead">{esc(est['resumen'])}</p>
-</section>
-
-{roadmap}
-
-<section>
-  {section_head("Qué se sabe", "Confirmado, rumores y falsos")}
-  <ul class="timeline">{"".join(items)}</ul>
-</section>
-
-<section>
-  {section_head("Si se repite la historia", "Cuánto tardó Rockstar en sacar sus juegos en PC")}
-  <div class="table-wrap card scroll"><table class="rank">
-    <thead><tr><th scope="col">Juego</th><th scope="col">Consolas</th><th scope="col">PC</th><th scope="col">Espera</th><th scope="col">Aplicado a GTA VI</th></tr></thead>
-    <tbody>{rows}</tbody>
-  </table></div>
-  <p class="small muted note">La última columna solo suma la misma espera al 19 de noviembre de 2026. Es una cuenta, no una predicción.</p>
-</section>
-
-<section>
-  {section_head("Preguntas frecuentes", "Dudas sobre GTA VI en PC")}
-  <div class="faq-list">{faq}</div>
-</section>
-"""
-    page.jsonld = [{
-        "@context": "https://schema.org", "@type": "FAQPage",
-        "mainEntity": [{"@type": "Question", "name": q["p"], "acceptedAnswer": {"@type": "Answer", "text": q["r"]}}
-                       for q in radar["faq"]],
-    }]
     return page
 
 
@@ -1584,15 +1448,20 @@ Lo aceptas expresamente al publicar. Antes de salir en la web, un moderador lo r
 No sirve para publicidad ni seguimiento.</li>
 <li><b>Pregunta del día:</b> se puede votar sin cuenta. Para que cada persona vote una vez guardamos una huella cifrada (HMAC) de tu IP
 que no permite recuperarla y se borra a los 8 días; los totales se conservan sin datos personales.</li>
+<li><b>Predicción del radar del PC:</b> se vota una vez por semana y siempre sin cuenta, aunque hayas iniciado sesión: la web no
+envía tu cookie y el voto no se asocia a tu Discord. Usamos la misma huella cifrada de tu IP, distinta en cada ronda, que se borra
+a los 8 días; solo se guardan los totales de cada semana. En redes compartidas varias personas pueden contar como una.</li>
 <li><b>Cuánto tiempo:</b> los anuncios se borran 7 días después de caducar; los aportes rechazados, a los 30 días; tu cuenta,
 cuando la borres. Puedes <b>borrar tu cuenta y todo lo que has publicado</b> al momento desde la propia página de Comunidad.</li>
 <li><b>Proveedores:</b> Cloudflare (servidor y base de datos de la API) y Discord (inicio de sesión y moderación). Pueden tratar datos
 fuera del Espacio Económico Europeo con las garantías del Marco de Privacidad de Datos UE-EE. UU. y cláusulas contractuales tipo.</li>
 </ul>"""
     elif ctx.api:
-        comunidad = """<h2>Comunidad: pregunta del día</h2>
-<p>La pregunta del día se vota <b>sin cuenta</b>. Para que cada persona vote una vez guardamos una huella cifrada (HMAC) de tu IP
-que no permite recuperarla y se borra a los 8 días; los totales se conservan sin datos personales. No usamos cookies para esto.
+        comunidad = """<h2>Comunidad: pregunta del día y predicción del radar</h2>
+<p>La pregunta del día y la predicción semanal del radar del PC se votan <b>sin cuenta</b>. Para que cada persona vote una vez
+guardamos una huella cifrada (HMAC) de tu IP, distinta en cada pregunta o ronda, que no permite recuperarla y se borra a los
+8 días; los totales se conservan sin datos personales. No usamos cookies para esto. En redes compartidas varias personas
+pueden contar como una, así que los resultados son orientativos.
 Base legal: nuestro interés legítimo en que la votación sea justa (art. 6.1.f RGPD). La votación funciona sobre Cloudflare.</p>"""
     else:
         comunidad = ""
@@ -1607,7 +1476,7 @@ Base legal: nuestro interés legítimo en que la votación sea justa (art. 6.1.f
 <h2>Responsable</h2>
 <p>El responsable de esta web es {resp}. Para cualquier cuestión sobre privacidad, {contacto}.</p>
 <h2>Qué datos se tratan</h2>
-{'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.login else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>. La pregunta del día se vota sin cuenta (más abajo).</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
+{'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.login else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>. La pregunta del día y la predicción del radar se votan sin cuenta (más abajo).</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
 <p>Como en cualquier web, los servidores que la alojan y la protegen reciben datos técnicos de tu visita (dirección IP, navegador,
 página solicitada) para servirla y defenderla de abusos: {hosts}.
 Nosotros no usamos esos registros para identificarte.</p>

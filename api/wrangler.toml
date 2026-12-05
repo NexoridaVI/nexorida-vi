@@ -20,6 +20,7 @@ API_ORIGIN = "https://api.nexorida.es"
 PREGUNTAS_URL = "https://nexorida.es/data/preguntas.json"
 GITHUB_REPO = "NexoridaVI/nexorida-vi"
 GITHUB_WORKFLOW = "deploy.yml"
+PREDICCION_ACTIVA = "1"   # "0" cierra la predicción del radar (al anunciarse GTA VI para PC)
 LOGIN_ACTIVO = "0"   # "1" abre el tablón y los aportes con login de Discord (exige datos del responsable en la web)
 # Datos públicos de la aplicación de Discord «NEXORIDA Web» (no son secretos):
 DISCORD_CLIENT_ID = "1578553849000759427"
