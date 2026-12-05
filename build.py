@@ -15,7 +15,7 @@ import json
 import posixpath
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -230,6 +230,14 @@ def build(out: Path, tracker_path: Path | None = None, now: datetime | None = No
         pub = ctx.adsense_account.removeprefix("ca-")
         (out / "ads.txt").write_text(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
+    contacto = ctx.site.get("contacto_email", "")
+    if contacto:  # RFC 9116: a quién avisar si alguien encuentra un fallo de seguridad (caduca y se renueva al publicar)
+        wk = out / ".well-known"
+        wk.mkdir(exist_ok=True)
+        caduca = (ctx.built + timedelta(days=180)).strftime("%Y-%m-%dT00:00:00Z")
+        (wk / "security.txt").write_text(
+            f"Contact: mailto:{contacto}\nExpires: {caduca}\nPreferred-Languages: es, en\n"
+            f"Canonical: {base}/.well-known/security.txt\n", encoding="utf-8")
 
     indexable = [p for p in pages if not p.noindex]
     frequencies = {p.path: "daily" for p in indexable if p.path.startswith("ports/")}

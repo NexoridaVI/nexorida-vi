@@ -78,31 +78,89 @@ export function json(data, status = 200, headers = {}) {
   });
 }
 
+/** Cabeceras de seguridad para todas las respuestas: la API solo sirve JSON, nunca páginas. */
+export const CABECERAS_SEGURIDAD = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  "strict-transport-security": "max-age=31536000",
+  "cross-origin-opener-policy": "same-origin",
+  "permissions-policy": "interest-cohort=(), browsing-topics=()",
+};
+
+/** Huella de red para «un voto por persona»: la IP en IPv4 y el prefijo /64 en IPv6 (cada casa recibe
+ *  millones de direcciones IPv6 y cambiar de una a otra no debe dar votos extra). */
+export function redVotante(ip) {
+  let s = String(ip || "").trim().toLowerCase();
+  const mapeada = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);  // IPv4 escrita como IPv6
+  if (mapeada) s = mapeada[1];
+  if (!s.includes(":")) return /^\d{1,3}(\.\d{1,3}){3}$/.test(s) ? s : "0.0.0.0";
+  const [cabeza, cola = ""] = s.split("::");
+  const a = cabeza ? cabeza.split(":") : [];
+  const b = s.includes("::") ? (cola ? cola.split(":") : []) : [];
+  const grupos = s.includes("::") ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a;
+  if (grupos.length !== 8 || !grupos.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return "0.0.0.0";
+  return grupos.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":") + "::/64";
+}
+
 export function corsHeaders(env, req) {
   const origin = req.headers.get("origin");
-  if (origin !== env.SITE_ORIGIN) return {};
-  return {
+  if (origin !== env.SITE_ORIGIN) return { vary: "Origin" };   // Vary siempre: las cachés no mezclan variantes
+  const h = {
     "access-control-allow-origin": env.SITE_ORIGIN,
-    "access-control-allow-credentials": "true",
     "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
     "access-control-allow-headers": "content-type",
     "access-control-max-age": "600",
-    vary: "origin",
+    vary: "Origin",
   };
+  if (env.LOGIN_ACTIVO === "1") h["access-control-allow-credentials"] = "true";  // sin cuentas no hacen falta cookies
+  return h;
 }
 
 /** Las escrituras solo se aceptan desde la propia web y en JSON (fuerza la comprobación previa CORS). */
 export function exigirOrigen(env, req) {
   if (req.headers.get("origin") !== env.SITE_ORIGIN) throw new HttpError(403, "Origen no permitido.");
-  if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+  if ((req.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     throw new HttpError(415, "Se esperaba JSON.");
   }
 }
 
+/** Lee un objeto JSON pequeño. Rechaza antes de leer si la longitud declarada ya supera el máximo, y cualquier
+ *  cosa que no sea un objeto (null, números, listas) para que nunca llegue a la lógica. */
+export async function leerBytes(req, max) {
+  if (Number(req.headers.get("content-length") || 0) > max) throw new HttpError(413, "Petición demasiado grande.");
+  if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const buf = new Uint8Array(max);
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return buf.subarray(0, total);
+      if (total + value.byteLength > max) {
+        await reader.cancel().catch(() => {});
+        throw new HttpError(413, "Petición demasiado grande.");
+      }
+      buf.set(value, total);
+      total += value.byteLength;
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* ya liberado */ }
+  }
+}
+
+export async function leerTexto(req, max) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(await leerBytes(req, max)); }
+  catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, "Texto no válido."); }
+}
+
 export async function leerJson(req, max = 4096) {
-  const raw = await req.text();
-  if (raw.length > max) throw new HttpError(413, "Petición demasiado grande.");
-  try { return JSON.parse(raw || "{}"); } catch { throw new HttpError(400, "JSON no válido."); }
+  const raw = await leerTexto(req, max);
+  let data;
+  try { data = JSON.parse(raw || "{}"); } catch { throw new HttpError(400, "JSON no válido."); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "JSON no válido.");
+  return data;
 }
 
 // ---------------------------------------------------------------- cookies
@@ -110,12 +168,14 @@ export function leerCookie(req, nombre) {
   const c = req.headers.get("cookie") || "";
   for (const part of c.split(/;\s*/)) {
     const i = part.indexOf("=");
-    if (i > 0 && part.slice(0, i) === nombre) return decodeURIComponent(part.slice(i + 1));
+    if (i > 0 && part.slice(0, i) === nombre) {
+      try { return decodeURIComponent(part.slice(i + 1)); } catch { return null; }  // cookie mal codificada
+    }
   }
   return null;
 }
 
-export function cookie(nombre, valor, maxAgeSeg) {
+export function cookie(nombre, valor, maxAgeSeg) {  // nombre con prefijo __Host-: sin Domain, Secure y Path=/
   return `${nombre}=${encodeURIComponent(valor)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeg}`;
 }
 
@@ -176,6 +236,20 @@ export function sumarDias(iso, n) {
   const dt = new Date(iso + "T00:00:00Z");
   dt.setUTCDate(dt.getUTCDate() + n);
   return dt.toISOString().slice(0, 10);
+}
+
+/** Calendario de preguntas: solo entradas bien formadas (fecha ISO, texto corto, 2-5 opciones cortas). */
+export function preguntasValidas(lista) {
+  if (!Array.isArray(lista)) return [];
+  const vistas = new Set();
+  return lista.filter((p) => {
+    const ok = p && typeof p === "object" && /^\d{4}-\d{2}-\d{2}$/.test(p.fecha) && !vistas.has(p.fecha) &&
+      typeof p.texto === "string" && p.texto.length >= 5 && p.texto.length <= 200 &&
+      Array.isArray(p.opciones) && p.opciones.length >= 2 && p.opciones.length <= 6 &&
+      p.opciones.every((o) => typeof o === "string" && o.length >= 1 && o.length <= 60);
+    if (ok) vistas.add(p.fecha);
+    return ok;
+  });
 }
 
 export function rutaSegura(next) {

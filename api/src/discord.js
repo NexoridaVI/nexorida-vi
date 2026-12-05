@@ -52,7 +52,7 @@ export async function bot(env, method, path, body, fetcher = fetch) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!r.ok) {
-    console.log("discord", method, path, r.status, (await r.text()).slice(0, 300));
+    console.warn("discord_api_failed", { method, status: r.status });  // sin cuerpos ni cabeceras en los registros
     return null;
   }
   return r.status === 204 ? {} : r.json();
@@ -90,7 +90,7 @@ export async function firmaValida(publicKeyHex, signatureHex, timestamp, body) {
 
 export function puedeModerar(interaction) {
   const perms = interaction?.member?.permissions;
-  if (!perms) return false;
+  if (typeof perms !== "string" || !/^\d{1,30}$/.test(perms)) return false;
   const p = BigInt(perms);
   return (p & PERM_ADMIN) !== 0n || (p & PERM_MANAGE_MESSAGES) !== 0n;
 }

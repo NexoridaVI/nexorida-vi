@@ -39,7 +39,8 @@
     opts = opts || {};
     var ctrl = window.AbortController ? new AbortController() : null;
     var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
-    var init = { method: opts.method || "GET", credentials: opts.credentials || "include", signal: ctrl ? ctrl.signal : undefined, headers: {} };
+    var init = { method: opts.method || "GET", credentials: opts.credentials || (LOGIN ? "include" : "omit"),  // sin cuentas no se envían cookies
+      signal: ctrl ? ctrl.signal : undefined, headers: {} };
     if (opts.body !== undefined) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
     return fetch(API + path, init).then(function (r) {
       if (t) clearTimeout(t);

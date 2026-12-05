@@ -1445,13 +1445,12 @@ Si algún día añadimos anuncios, lo indicaremos aquí y te pediremos permiso a
 Base legal: prestarte el servicio que pides (art. 6.1.b RGPD) y nuestro interés legítimo en la seguridad (art. 6.1.f).</li>
 <li><b>Qué se publica:</b> en los anuncios aprobados se ven tu nombre visible, tu nombre de usuario de Discord y tu avatar, y lo que escribes.
 Lo aceptas expresamente al publicar. Antes de salir en la web, un moderador lo revisa en un canal privado de nuestro Discord.</li>
-<li><b>Cookie de sesión:</b> <code>nx_s</code>, técnica y necesaria, solo en <code>api.nexorida.es</code>, dura 30 días o hasta que cierres sesión.
+<li><b>Cookie de sesión:</b> <code>__Host-nx_s</code>, técnica y necesaria, solo en <code>api.nexorida.es</code>, dura 30 días o hasta que cierres sesión.
 No sirve para publicidad ni seguimiento.</li>
-<li><b>Pregunta del día:</b> se puede votar sin cuenta. Para que cada persona vote una vez guardamos una huella cifrada (HMAC) de tu IP
-que no permite recuperarla y se borra a los 8 días; los totales se conservan sin datos personales.</li>
+<li><b>Pregunta del día:</b> se puede votar sin cuenta. Para que cada persona vote una vez guardamos un identificador seudónimo calculado con HMAC a partir de tu IP (en IPv6, del prefijo de tu red), distinto en cada pregunta o ronda. No guardamos tu IP en la tabla de votos y el identificador se elimina con una tarea automática pasados 8 días (las copias de seguridad de la base de datos de Cloudflare lo conservan hasta 7 días más); solo quedan los totales. La web no muestra qué opción eligió cada red.</li>
 <li><b>Predicción del radar del PC:</b> se vota una vez por semana y siempre sin cuenta, aunque hayas iniciado sesión: la web no
-envía tu cookie y el voto no se asocia a tu Discord. Usamos la misma huella cifrada de tu IP, distinta en cada ronda, que se borra
-a los 8 días; solo se guardan los totales de cada semana. En redes compartidas varias personas pueden contar como una.</li>
+envía tu cookie y el voto no se asocia a tu Discord. Usamos el mismo identificador seudónimo que en la pregunta del día,
+distinto en cada ronda. En redes compartidas varias personas pueden contar como una.</li>
 <li><b>Cuánto tiempo:</b> los anuncios se borran 7 días después de caducar; los aportes rechazados, a los 30 días; tu cuenta,
 cuando la borres. Puedes <b>borrar tu cuenta y todo lo que has publicado</b> al momento desde la propia página de Comunidad.</li>
 <li><b>Proveedores:</b> Cloudflare (servidor y base de datos de la API) y Discord (inicio de sesión y moderación). Pueden tratar datos
@@ -1460,16 +1459,15 @@ fuera del Espacio Económico Europeo con las garantías del Marco de Privacidad 
     elif ctx.api:
         comunidad = """<h2>Comunidad: pregunta del día y predicción del radar</h2>
 <p>La pregunta del día y la predicción semanal del radar del PC se votan <b>sin cuenta</b>. Para que cada persona vote una vez
-guardamos una huella cifrada (HMAC) de tu IP, distinta en cada pregunta o ronda, que no permite recuperarla y se borra a los
-8 días; los totales se conservan sin datos personales. No usamos cookies para esto. En redes compartidas varias personas
-pueden contar como una, así que los resultados son orientativos.
+guardamos un identificador seudónimo calculado con HMAC a partir de tu IP (en IPv6, del prefijo de tu red), distinto en cada pregunta o ronda. No guardamos tu IP en la tabla de votos y el identificador se elimina con una tarea automática pasados 8 días (las copias de seguridad de la base de datos de Cloudflare lo conservan hasta 7 días más); solo quedan los totales. La web no muestra qué opción eligió cada red. No usamos cookies para esto. En redes compartidas varias personas pueden contar como una, así que los resultados son
+orientativos.
 Base legal: nuestro interés legítimo en que la votación sea justa (art. 6.1.f RGPD). La votación funciona sobre Cloudflare.</p>"""
     else:
         comunidad = ""
     contacto = contacto_html(ctx)
-    # Con el dominio propio la web pasa por Cloudflare; en github.io solo está GitHub Pages
+    # La web va directa a GitHub Pages; con el dominio propio Cloudflare solo da el DNS (y aloja la API de votación)
     hosts = ("<b>GitHub Pages</b> (alojamiento)" if "github.io" in ctx.base
-             else "<b>GitHub Pages</b> (alojamiento) y <b>Cloudflare</b> (red y seguridad)")
+             else "<b>GitHub Pages</b> (alojamiento de la web) y <b>Cloudflare</b> (DNS del dominio)")
     page.body = f"""
 <section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p><h1>Privacidad y cookies</h1>
 <p class="lead">Qué datos se tratan cuando visitas esta web, qué cookies se usan y cómo ejercer tus derechos.</p></section>

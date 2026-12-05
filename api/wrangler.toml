@@ -3,11 +3,23 @@ name = "nexorida-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
+preview_urls = false   # sin URLs de versión públicas en workers.dev
 
 routes = [{ pattern = "api.nexorida.es", custom_domain = true }]
 
 [triggers]
 crons = ["*/10 * * * *"]   # limpieza y aviso a GitHub para actualizar la web
+
+# Límites de frecuencia por red (gratuitos). La API funciona igual si no existen.
+[[ratelimits]]
+name = "LECTURAS_LIMIT"
+namespace_id = "1901"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "VOTOS_LIMIT"
+namespace_id = "1902"
+simple = { limit = 12, period = 60 }
 
 [[d1_databases]]
 binding = "DB"

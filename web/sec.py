@@ -20,6 +20,7 @@ ARCHIVE = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/{doc}"
 CIK_RE = re.compile(r"\d{10}")
 ACC_RE = re.compile(r"\d{10}-\d{2}-\d{6}")
 DOC_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}")
+MAX_BYTES = 5 * 1024 * 1024   # tope de lectura, como el resto de fuentes externas
 FORMS = {"8-K": "Comunicado", "10-Q": "Informe trimestral", "10-K": "Informe anual"}
 ITEMS_8K = {"2.02": "resultados", "7.01": "información al mercado", "8.01": "otros hechos"}
 
@@ -30,7 +31,10 @@ def fetch(cik: str, contacto: str, timeout: float = 20) -> dict:
     ua = f"NEXORIDA VI web {contacto}".strip()
     req = urllib.request.Request(SUBMISSIONS.format(cik=cik), headers={"User-Agent": ua, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (URL fija de la SEC)
-        return json.loads(r.read().decode("utf-8"))
+        raw = r.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Respuesta de la SEC demasiado grande")
+    return json.loads(raw.decode("utf-8"))
 
 
 def load_file(path: Path) -> dict:

@@ -46,7 +46,7 @@ async function iniciarSesion() {
   const c = await call(req("GET", `/auth/callback?code=abc&state=${state}`, { origin: null, cookie: stateCookie }));
   assert.equal(c.status, 302);
   assert.equal(c.headers.get("location"), `${SITE}/comunidad/?login=ok#participa`);
-  const sesion = c.headers.getSetCookie().find((x) => x.startsWith("nx_s="));
+  const sesion = c.headers.getSetCookie().find((x) => x.startsWith("__Host-nx_s="));
   assert.match(sesion, /HttpOnly; Secure; SameSite=Lax/);
   return sesion.split(";")[0];
 }
@@ -59,9 +59,9 @@ async function firmar(body) {
 
 async function boton(customId, permisos = String(1n << 13n)) {
   const body = JSON.stringify({
-    type: 3, data: { custom_id: customId },
+    type: 3, guild_id: "555", channel_id: "777", data: { custom_id: customId },
     member: { permissions: permisos, user: { username: "moder" } },
-    message: { embeds: [{ title: "x", footer: { text: "grupo #1" } }] },
+    message: { id: "999", embeds: [{ title: "x", footer: { text: "grupo #1" } }] },
   });
   return call(req("POST", "/discord/interacciones", { body, origin: null, headers: await firmar(body) }));
 }
@@ -96,7 +96,7 @@ test("login con Discord crea usuario y sesión; /me lo devuelve", async () => {
 });
 
 test("callback rechaza un state que no coincide", async () => {
-  const r = await call(req("GET", "/auth/callback?code=abc&state=otro", { origin: null, cookie: "nx_state=bueno%7C%2Fcomunidad%2F" }));
+  const r = await call(req("GET", "/auth/callback?code=abc&state=otro", { origin: null, cookie: "__Host-nx_state=bueno%7C%2Fcomunidad%2F" }));
   assert.match(r.headers.get("location"), /login=error/);
 });
 
@@ -202,7 +202,7 @@ test("pregunta del día: un voto por IP o por cuenta, y resultado de la anterior
   await call(req("POST", "/pregunta", { body: { id: HOY, opcion: 0 }, ip: "5.6.7.8" }));
   d = await (await call(req("GET", "/pregunta"))).json();
   assert.deepEqual(d.hoy.totales, [1, 0, 1]);
-  assert.equal(d.hoy.votada, 2);
+  assert.equal(d.hoy.votada, true);   // voto por red: no se dice qué opción fue
   assert.equal((await call(req("POST", "/pregunta", { body: { id: "2026-12-04", opcion: 0 } }))).status, 409);
   assert.equal((await call(req("POST", "/pregunta", { body: { id: HOY, opcion: 9 }, ip: "9.9.9.9" }))).status, 400);
 });
@@ -220,7 +220,7 @@ test("predicción del radar: rondas semanales, un voto por IP y tramos vencidos"
   assert.equal(otra.nuevo, false);      // misma IP, misma ronda: no cuenta dos veces
   await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 4 }, ip: "5.6.7.8" }));
   d = await (await call(req("GET", "/prediccion"))).json();
-  assert.equal(d.votada, 1);
+  assert.equal(d.votada, true);
   assert.equal(d.votos, 2);
   assert.deepEqual(d.totales, [0, 1, 0, 0, 1, 0]);
   assert.equal((await call(req("POST", "/prediccion", { body: { ronda: "2026-11-23", opcion: 1 }, ip: "7.7.7.7" }))).status, 409);
@@ -230,7 +230,7 @@ test("predicción del radar: rondas semanales, un voto por IP y tramos vencidos"
   // Con sesión de Discord el voto sigue yendo por IP: no se guarda el ID de la cuenta.
   const ck = await iniciarSesion();
   const conCuenta = await (await call(req("GET", "/prediccion", { cookie: ck }))).json();
-  assert.equal(conCuenta.votada, 1);
+  assert.equal(conCuenta.votada, true);
   const claves = env.DB.raw.prepare("SELECT clave FROM votos WHERE pregunta_id LIKE 'pred:%'").all().map((r) => r.clave);
   assert.ok(claves.length && claves.every((c) => c.startsWith("ip:")));
   assert.equal((await call(req("POST", "/prediccion", { body: { ronda: d.ronda, opcion: 1 }, origin: "https://otra.web" }))).status, 403);
@@ -283,7 +283,8 @@ test("con el login apagado solo funcionan la pregunta y las lecturas", async () 
   assert.equal((await call(req("POST", "/grupos", { body: grupoValido }))).status, 503);
   assert.equal((await call(req("POST", "/aportes", { body: { tipo: "idea", texto: "x".repeat(30) } }))).status, 503);
   assert.equal((await call(req("GET", "/me"))).status, 503);
-  assert.equal((await call(req("GET", "/grupos"))).status, 200);
+  assert.equal((await call(req("GET", "/grupos"))).status, 503);
+  assert.equal((await call(req("GET", "/aportes"))).status, 503);
   assert.equal((await call(req("POST", "/pregunta", { body: { id: HOY, opcion: 0 } }))).status, 200);
 });
 
@@ -294,4 +295,86 @@ test("rutas desconocidas y preflight", async () => {
   assert.equal(o.headers.get("access-control-allow-origin"), SITE);
   const otro = await call(req("OPTIONS", "/grupos", { origin: "https://malo.example" }));
   assert.equal(otro.headers.get("access-control-allow-origin"), null);
+});
+
+test("seguridad: entradas raras dan 4xx, nunca 500", async () => {
+  for (const body of ["null", "[]", "7", '"x"']) {
+    assert.equal((await call(req("POST", "/prediccion", { body, headers: { "content-type": "application/json" } }))).status, 400, body);
+    assert.equal((await call(req("POST", "/pregunta", { body, headers: { "content-type": "application/json" } }))).status, 400, body);
+  }
+  assert.equal((await call(req("GET", "/pregunta", { cookie: "__Host-nx_s=%E0%A4%A" }))).status, 200);   // cookie mal codificada
+  const grande = await call(req("POST", "/pregunta", { body: "{}", headers: { "content-type": "application/json", "content-length": "999999" } }));
+  assert.equal(grande.status, 413);
+});
+
+test("seguridad: cabeceras en todas las respuestas", async () => {
+  for (const r of [await call(req("GET", "/pregunta")), await call(req("GET", "/nada")), await call(req("OPTIONS", "/grupos"))]) {
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(r.headers.get("x-frame-options"), "DENY");
+    assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
+    assert.match(r.headers.get("strict-transport-security"), /max-age=31536000/);
+  }
+});
+
+test("seguridad: en IPv6 cuenta el prefijo /64 (cambiar de dirección no da más votos)", async () => {
+  const ronda = (await (await call(req("GET", "/prediccion"))).json()).ronda;
+  const a = await (await call(req("POST", "/prediccion", { body: { ronda, opcion: 1 }, ip: "2001:db8:1:2:aaaa::1" }))).json();
+  const b = await (await call(req("POST", "/prediccion", { body: { ronda, opcion: 1 }, ip: "2001:db8:1:2:bbbb:cccc:dddd:eeee" }))).json();
+  const c = await (await call(req("POST", "/prediccion", { body: { ronda, opcion: 1 }, ip: "2001:db8:1:3::1" }))).json();
+  assert.deepEqual([a.nuevo, b.nuevo, c.nuevo], [true, false, true]);
+});
+
+test("seguridad: botones de Discord solo de nuestro servidor, canal y con firma reciente", async () => {
+  const ck = await iniciarSesion();
+  await call(req("POST", "/grupos", { body: grupoValido, cookie: ck }));
+  const enviar = async (extra, ts) => {
+    const body = JSON.stringify({ type: 3, guild_id: "555", channel_id: "777", message: { id: "999" }, data: { custom_id: "mod:grupo:aprobar:1" },
+      member: { permissions: String(1n << 3n), user: { username: "x" } }, ...extra });
+    const h = await firmar(body);
+    if (ts) {
+      h["x-signature-timestamp"] = ts;
+      h["x-signature-ed25519"] = hex(await crypto.subtle.sign("Ed25519", keys.privateKey, new TextEncoder().encode(ts + body)));
+    }
+    return call(req("POST", "/discord/interacciones", { body, origin: null, headers: h }));
+  };
+  assert.match((await (await enviar({ guild_id: "999" })).json()).data.content, /este servidor/);
+  assert.match((await (await enviar({ channel_id: "123" })).json()).data.content, /canal de moderación/);
+  assert.equal((await enviar({}, String(Math.floor(NOW / 1000) - 3600))).status, 401);   // repetición de una vieja
+  assert.equal((await (await enviar({})).json()).type, 7);
+});
+
+test("seguridad: HTTP pasa a HTTPS, 405 en rutas conocidas y límite de frecuencia", async () => {
+  const http = await handle(new Request("http://api.nexorida.es/pregunta?x=1"), env, {}, deps());
+  assert.equal(http.status, 308);
+  assert.equal(http.headers.get("location"), "https://api.nexorida.es/pregunta?x=1");
+  const put = await call(req("PUT", "/pregunta"));
+  assert.equal(put.status, 405);
+  assert.match(put.headers.get("allow"), /GET, POST/);
+  assert.equal((await call(req("GET", "/nada"))).status, 404);
+  let n = 0;
+  env.LECTURAS_LIMIT = { limit: async ({ key }) => ({ success: key.startsWith("/pregunta:1.2.3.4") && ++n <= 2 }) };
+  assert.equal((await call(req("GET", "/pregunta"))).status, 200);
+  assert.equal((await call(req("GET", "/pregunta"))).status, 200);
+  const r = await call(req("GET", "/pregunta"));
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("seguridad: bloquear solo desde el aviso de ese contenido y con su autor", async () => {
+  const ck = await iniciarSesion();
+  await call(req("POST", "/grupos", { body: grupoValido, cookie: ck }));
+  const otro = await (await boton("mod:usuario:bloquear:222222222222222222:grupo:1")).json();
+  assert.match(otro.data.content, /no corresponde/);
+  const bien = await (await boton("mod:usuario:bloquear:111111111111111111:grupo:1")).json();
+  assert.equal(bien.type, 7);
+});
+
+test("seguridad: el calendario de preguntas descarta entradas mal formadas", async () => {
+  env.PREGUNTAS = undefined;
+  env.PREGUNTAS_URL = "https://nexorida.es/data/preguntas.json";
+  const feed = { preguntas: [{ fecha: HOY, texto: "<b>x</b>?", opciones: ["a"] }, { fecha: HOY, texto: "¿Pregunta buena?", opciones: ["Sí", "No"] }] };
+  const f = (url) => String(url).includes("preguntas.json")
+    ? Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })) : fakeFetch(url);
+  const d = await (await handle(req("GET", "/pregunta"), env, {}, { fetch: f, now: () => NOW })).json();
+  assert.equal(d.hoy.texto, "¿Pregunta buena?");
 });

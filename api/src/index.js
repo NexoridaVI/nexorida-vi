@@ -6,11 +6,20 @@ import {
   JUEGOS, REGIONES, ACTIVIDADES, TIPOS_APORTE, LIMITES, HOUR, DAY,
   HttpError, json, corsHeaders, exigirOrigen, leerJson, leerCookie, cookie, hmac, tokenAleatorio,
   limpiarTexto, motivoRechazo, hoyMadrid, rutaSegura, PREDICCION, lunesMadrid, sumarDias,
+  CABECERAS_SEGURIDAD, redVotante, leerTexto, preguntasValidas,
 } from "./lib.js";
 import * as discord from "./discord.js";
 
-const SESSION_COOKIE = "nx_s";
-const STATE_COOKIE = "nx_state";
+const SESSION_COOKIE = "__Host-nx_s";
+const STATE_COOKIE = "__Host-nx_state";
+const LOCAL = new Set(["localhost", "127.0.0.1"]);
+
+// Rutas conocidas y sus métodos: un método no admitido en una ruta que existe da 405 (no 404).
+const METODOS = {
+  "/": "GET", "/auth/login": "GET", "/auth/callback": "GET", "/auth/logout": "POST", "/me": "GET, DELETE",
+  "/grupos": "GET, POST", "/aportes": "GET, POST", "/pregunta": "GET, POST", "/prediccion": "GET, POST",
+  "/discord": "GET", "/catalogo": "GET", "/discord/interacciones": "POST",
+};
 
 export default {
   async fetch(req, env, ctx) {
@@ -25,15 +34,22 @@ export async function handle(req, env, ctx, deps = {}) {
   const fetcher = deps.fetch || ((...a) => fetch(...a));  // fetch suelto (sin «this») falla en Workers
   const now = deps.now ? deps.now() : Date.now();
   const url = new URL(req.url);
-  const cors = corsHeaders(env, req);
+  if (url.protocol === "http:" && !LOCAL.has(url.hostname)) {   // nunca en claro: a HTTPS con la misma ruta
+    url.protocol = "https:";
+    return new Response(null, { status: 308, headers: { location: url.toString(), ...CABECERAS_SEGURIDAD } });
+  }
+  const cors = { ...CABECERAS_SEGURIDAD, ...corsHeaders(env, req) };
+  const conCabeceras = (r) => {
+    const out = new Response(r.body, r);  // las respuestas de fetch/caché son inmutables
+    for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
+    return out;
+  };
   try {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    const r = await route(req, env, ctx, url, { fetcher, now });
-    for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
-    return r;
+    return conCabeceras(await route(req, env, ctx, url, { fetcher, now, ctx }));
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
-    if (status === 500) console.log("error", e?.stack || e);
+    if (status === 500) console.error("error_interno", { ruta: url.pathname.slice(0, 40), tipo: e?.name || "Error" });
     return json({ error: status === 500 ? "Error interno. Inténtalo más tarde." : e.message }, status, cors);
   }
 }
@@ -42,8 +58,9 @@ async function route(req, env, ctx, url, d) {
   const p = url.pathname.replace(/\/+$/, "") || "/";
   const m = req.method;
   if (p === "/" && m === "GET") return json({ ok: true, servicio: "NEXORIDA VI · comunidad" });
-  const conCuenta = p.startsWith("/auth/") || p === "/me" || ((p === "/grupos" || p.startsWith("/grupos/") || p === "/aportes") && m !== "GET");
+  const conCuenta = p.startsWith("/auth/") || p === "/me" || p === "/grupos" || p.startsWith("/grupos/") || p === "/aportes";
   if (conCuenta && env.LOGIN_ACTIVO !== "1") throw new HttpError(503, "Esta parte de la comunidad todavía no está abierta.");
+  await limitarFrecuencia(req, env, p, m);
   if (p === "/auth/login" && m === "GET") return login(env, url);
   if (p === "/auth/callback" && m === "GET") return callback(req, env, url, d);
   if (p === "/auth/logout" && m === "POST") return logout(req, env);
@@ -61,7 +78,20 @@ async function route(req, env, ctx, url, d) {
   if (p === "/discord" && m === "GET") return servidor(env, d);
   if (p === "/catalogo" && m === "GET") return json({ juegos: JUEGOS, regiones: REGIONES, actividades: ACTIVIDADES, tipos: TIPOS_APORTE, limites: LIMITES }, 200, { "cache-control": "public, max-age=3600" });
   if (p === "/discord/interacciones" && m === "POST") return interacciones(req, env, d);
+  const permitidos = METODOS[p] || (p.startsWith("/grupos/") ? "DELETE" : null);
+  if (permitidos) return json({ error: "Método no permitido." }, 405, { allow: permitidos + ", OPTIONS" });
   throw new HttpError(404, "No encontrado.");
+}
+
+// Límite por red de lecturas y votos (bindings gratuitos de Cloudflare; si no existen, no se aplica).
+// La clave única de D1 sigue siendo la garantía de un voto por red: esto solo frena abusos y protege las cuotas.
+async function limitarFrecuencia(req, env, p, m) {
+  const lectura = m === "GET" && (p === "/pregunta" || p === "/prediccion" || p === "/discord");
+  const voto = m === "POST" && (p === "/pregunta" || p === "/prediccion");
+  const limitador = lectura ? env.LECTURAS_LIMIT : voto ? env.VOTOS_LIMIT : null;
+  if (!limitador?.limit) return;
+  const { success } = await limitador.limit({ key: `${p}:${redVotante(req.headers.get("cf-connecting-ip"))}` });
+  if (!success) throw new HttpError(429, "Demasiadas peticiones seguidas. Espera un minuto.");
 }
 
 // ================================================================ sesión
@@ -197,9 +227,9 @@ export function validarGrupo(body, now) {
   const juego = String(body.juego || "");
   const region = String(body.region || "");
   const actividad = String(body.actividad || "");
-  if (!JUEGOS[juego]) throw new HttpError(400, "Elige un juego de la lista.");
-  if (!REGIONES[region]) throw new HttpError(400, "Elige tu país o región.");
-  if (!ACTIVIDADES[actividad]) throw new HttpError(400, "Elige qué quieres hacer.");
+  if (!Object.hasOwn(JUEGOS, juego)) throw new HttpError(400, "Elige un juego de la lista.");
+  if (!Object.hasOwn(REGIONES, region)) throw new HttpError(400, "Elige tu país o región.");
+  if (!Object.hasOwn(ACTIVIDADES, actividad)) throw new HttpError(400, "Elige qué quieres hacer.");
   const plazas = Number(body.plazas);
   if (!Number.isInteger(plazas) || plazas < 1 || plazas > LIMITES.plazasMax) throw new HttpError(400, `Las plazas van de 1 a ${LIMITES.plazasMax}.`);
   let cuando = null;
@@ -270,7 +300,7 @@ async function listarAportes(env) {
 
 export function validarAporte(body) {
   const tipo = String(body.tipo || "");
-  if (!TIPOS_APORTE[tipo]) throw new HttpError(400, "Elige si es una pregunta, un aviso o una idea.");
+  if (!Object.hasOwn(TIPOS_APORTE, tipo)) throw new HttpError(400, "Elige si es una pregunta, un aviso o una idea.");
   const texto = limpiarTexto(body.texto).slice(0, LIMITES.aporteMax + 1);
   if (texto.length < LIMITES.aporteMin) throw new HttpError(400, `Escribe al menos ${LIMITES.aporteMin} caracteres.`);
   if (texto.length > LIMITES.aporteMax) throw new HttpError(400, `Máximo ${LIMITES.aporteMax} caracteres.`);
@@ -354,12 +384,21 @@ function mensajeActualizado(interaction, color, pie) {
 const efimero = (texto) => json({ type: 4, data: { content: texto, flags: 64 } });
 
 async function interacciones(req, env, d) {
-  const body = await req.text();
-  const ok = await discord.firmaValida(env.DISCORD_PUBLIC_KEY, req.headers.get("x-signature-ed25519"), req.headers.get("x-signature-timestamp"), body);
+  const body = await leerTexto(req, 65536);
+  const ts = req.headers.get("x-signature-timestamp");
+  const ok = await discord.firmaValida(env.DISCORD_PUBLIC_KEY, req.headers.get("x-signature-ed25519"), ts, body);
   if (!ok) return new Response("firma no válida", { status: 401 });
-  const it = JSON.parse(body);
+  // Una interacción firmada solo vale unos minutos: si alguien la captura, no puede repetirla después.
+  if (!/^\d{1,12}$/.test(ts) || Math.abs(d.now / 1000 - Number(ts)) > 300) return new Response("firma caducada", { status: 401 });
+  let it;
+  try { it = JSON.parse(body); } catch { throw new HttpError(400, "JSON no válido."); }
+  if (!it || typeof it !== "object" || Array.isArray(it)) throw new HttpError(400, "JSON no válido.");
+  const mensaje = String(it.message?.id || "");
   if (it.type === 1) return json({ type: 1 });
   if (it.type !== 3) return efimero("Acción no admitida.");
+  // Los botones solo valen en nuestro servidor y en el canal de moderación.
+  if (env.DISCORD_GUILD_ID && it.guild_id !== env.DISCORD_GUILD_ID) return efimero("Acción no admitida en este servidor.");
+  if (env.DISCORD_MOD_CHANNEL_ID && (it.channel_id || it.channel?.id) !== env.DISCORD_MOD_CHANNEL_ID) return efimero("Estos botones solo funcionan en el canal de moderación.");
   if (!discord.puedeModerar(it)) return efimero("Solo los moderadores pueden usar estos botones.");
   const moderador = it.member?.user?.username || "moderador";
   const partes = String(it.data?.custom_id || "").split(":");
@@ -368,6 +407,11 @@ async function interacciones(req, env, d) {
   if (partes[1] === "usuario" && partes[2] === "bloquear") {
     const uid = partes[3];
     if (!/^\d{5,25}$/.test(uid)) return efimero("Usuario no válido.");
+    const tablaB = { grupo: "grupos", aporte: "aportes" }[partes[4]];
+    const idB = Number(partes[5]);
+    if (!tablaB || !Number.isSafeInteger(idB) || idB <= 0) return efimero("Botón no válido.");
+    const item = await env.DB.prepare(`SELECT user_id FROM ${tablaB} WHERE id = ? AND mod_message_id = ?`).bind(idB, mensaje).first();
+    if (!item || String(item.user_id) !== uid) return efimero("Este botón no corresponde a este aviso.");
     await env.DB.batch([
       env.DB.prepare(`UPDATE users SET banned = 1 WHERE id = ?`).bind(uid),
       env.DB.prepare(`UPDATE grupos SET estado = 'rechazado', moderado_por = ? WHERE user_id = ? AND estado IN ('pendiente','aprobado')`).bind(moderador, uid),
@@ -379,12 +423,13 @@ async function interacciones(req, env, d) {
 
   const [, tipo, accion, idTxt] = partes;
   const id = Number(idTxt);
-  if (!["grupo", "aporte"].includes(tipo) || !["aprobar", "rechazar"].includes(accion) || !Number.isInteger(id)) return efimero("Botón no válido.");
+  if (!["grupo", "aporte"].includes(tipo) || !["aprobar", "rechazar"].includes(accion) || !Number.isSafeInteger(id) || id <= 0) return efimero("Botón no válido.");
   const tabla = tipo === "grupo" ? "grupos" : "aportes";
   const estado = accion === "aprobar" ? "aprobado" : "rechazado";
   const extra = tipo === "aporte" ? ", moderado_at = ?" : "";
-  const binds = tipo === "aporte" ? [estado, moderador, d.now, id] : [estado, moderador, id];
-  const r = await env.DB.prepare(`UPDATE ${tabla} SET estado = ?, moderado_por = ?${extra} WHERE id = ? AND estado = 'pendiente'`).bind(...binds).run();
+  // Solo se modera desde el mensaje de moderación de ese mismo contenido.
+  const binds = tipo === "aporte" ? [estado, moderador, d.now, id, mensaje] : [estado, moderador, id, mensaje];
+  const r = await env.DB.prepare(`UPDATE ${tabla} SET estado = ?, moderado_por = ?${extra} WHERE id = ? AND mod_message_id = ? AND estado = 'pendiente'`).bind(...binds).run();
   if (!r.meta.changes) return mensajeActualizado(it, 0x6b7280, "Ya estaba moderado o se retiró");
   if (tipo === "grupo" && estado === "aprobado") {
     const g = await env.DB.prepare(`SELECT g.*, u.username, u.display_name FROM grupos g JOIN users u ON u.id = g.user_id WHERE g.id = ?`).bind(id).first();
@@ -396,10 +441,18 @@ async function interacciones(req, env, d) {
 // ================================================================ pregunta del día
 async function preguntas(env, d) {
   if (env.PREGUNTAS) return env.PREGUNTAS;  // pruebas
-  const r = await d.fetcher(env.PREGUNTAS_URL, { cf: { cacheTtl: 300, cacheEverything: true } });
-  if (!r.ok) throw new HttpError(503, "La pregunta del día no está disponible ahora.");
-  const data = await r.json();
-  return Array.isArray(data?.preguntas) ? data.preguntas : [];
+  const fuera = new HttpError(503, "La pregunta del día no está disponible ahora.");
+  let r;
+  try {
+    r = await d.fetcher(env.PREGUNTAS_URL, {
+      cf: { cacheTtl: 300, cacheEverything: true }, redirect: "error",
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+    });
+  } catch { throw fuera; }
+  if (!r.ok) throw fuera;
+  let data;
+  try { data = JSON.parse(await leerTexto(r, 65536)); } catch { throw fuera; }
+  return preguntasValidas(data?.preguntas);
 }
 
 async function totalesDe(env, id) {
@@ -414,10 +467,9 @@ function conTotales(p, filas) {
 }
 
 async function claveVoto(req, env, d, id) {
-  const u = await sesion(req, env, d);
+  const u = env.LOGIN_ACTIVO === "1" ? await sesion(req, env, d) : null;
   if (u && !u.banned) return "u:" + u.id;
-  const ip = req.headers.get("cf-connecting-ip") || "0.0.0.0";
-  return "ip:" + (await hmac(env.SESSION_SECRET, `v:${id}:${ip}`));
+  return "ip:" + (await hmac(env.SESSION_SECRET, `v:${id}:${redVotante(req.headers.get("cf-connecting-ip"))}`));
 }
 
 async function verPregunta(req, env, d) {
@@ -428,8 +480,9 @@ async function verPregunta(req, env, d) {
   const anterior = actual ? pasadas[1] : pasadas[0];
   let votada = null;
   if (actual) {
-    const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`).bind(actual.fecha, await claveVoto(req, env, d, actual.fecha)).first();
-    votada = v ? v.opcion : null;
+    const clave = await claveVoto(req, env, d, actual.fecha);
+    const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`).bind(actual.fecha, clave).first();
+    votada = v ? (clave.startsWith("u:") ? v.opcion : true) : null;
   }
   return json({
     hoy: actual ? { ...conTotales(actual, await totalesDe(env, actual.fecha)), votada } : null,
@@ -444,7 +497,7 @@ async function votar(req, env, d) {
   const hoy = hoyMadrid(d.now);
   const p = lista.find((x) => x.fecha === hoy);
   if (!p || body.id !== hoy) throw new HttpError(409, "Esta pregunta ya se ha cerrado. Recarga para ver la de hoy.");
-  const opcion = Number(body.opcion);
+  const opcion = body.opcion;
   if (!Number.isInteger(opcion) || opcion < 0 || opcion >= p.opciones.length) throw new HttpError(400, "Opción no válida.");
   const clave = await claveVoto(req, env, d, hoy);
   const [ins] = await env.DB.batch([
@@ -454,7 +507,8 @@ async function votar(req, env, d) {
   ]);
   const nuevo = !!ins.meta.changes;
   const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`).bind(hoy, clave).first();
-  return json({ ok: true, nuevo, pregunta: { ...conTotales(p, await totalesDe(env, hoy)), votada: v ? v.opcion : opcion } });
+  const votada = nuevo ? opcion : clave.startsWith("u:") && v ? v.opcion : true;
+  return json({ ok: true, nuevo, pregunta: { ...conTotales(p, await totalesDe(env, hoy)), votada } });
 }
 
 // ================================================================ predicción del radar del PC
@@ -464,8 +518,7 @@ const PRED = "pred:";
 
 // Siempre por IP (nunca por cuenta de Discord, aunque haya sesión): el voto no se asocia a ninguna persona.
 async function clavePrediccion(req, env, id) {
-  const ip = req.headers.get("cf-connecting-ip") || "0.0.0.0";
-  return "ip:" + (await hmac(env.SESSION_SECRET, `v:${id}:${ip}`));
+  return "ip:" + (await hmac(env.SESSION_SECRET, `v:${id}:${redVotante(req.headers.get("cf-connecting-ip"))}`));
 }
 
 function totalesArray(filas) {
@@ -499,7 +552,7 @@ async function verPrediccion(req, env, d) {
   if (activa) {
     const v = await env.DB.prepare(`SELECT opcion FROM votos WHERE pregunta_id = ? AND clave = ?`)
       .bind(PRED + ronda, await clavePrediccion(req, env, PRED + ronda)).first();
-    votada = v ? v.opcion : null;
+    votada = v ? true : null;   // voto por red: no se dice qué se eligió
   }
   return json({
     activa, texto: PREDICCION.texto, ronda, hasta: sumarDias(ronda, 6),
@@ -530,9 +583,19 @@ async function votarPrediccion(req, env, d) {
 }
 
 // ================================================================ servidor de Discord
+// Se guarda 5 minutos en la caché de Cloudflare: así las visitas no llaman a Discord con el bot cada vez
+// (Discord limita las peticiones y podría bloquear el bot).
 async function servidor(env, d) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const clave = new Request(`${env.API_ORIGIN || "https://api.nexorida.es"}/discord`);
+  if (cache) {
+    const hit = await cache.match(clave);
+    if (hit) return hit;
+  }
   const s = await discord.estadisticas(env, d.fetcher);
-  return json({ discord: s }, 200, { "cache-control": "public, max-age=300" });
+  const r = json({ discord: s }, 200, { "cache-control": "public, max-age=300" });
+  if (cache && s) d.ctx?.waitUntil?.(cache.put(clave, r.clone()));
+  return r;
 }
 
 // ================================================================ tareas cada 10 minutos
@@ -555,6 +618,6 @@ export async function tareasPeriodicas(env, now = Date.now(), fetcher = fetch) {
       },
       body: JSON.stringify({ ref: "main" }),
     });
-    if (!r.ok) console.log("github dispatch", r.status, (await r.text()).slice(0, 200));
+    if (!r.ok) console.warn("github_dispatch_failed", { status: r.status });
   }
 }
