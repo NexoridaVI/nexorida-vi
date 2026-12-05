@@ -155,6 +155,37 @@ main > section { margin-block: 56px; }
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%); }
 }
+/* Imagen de fondo en la cabecera de otras páginas: misma técnica que la portada, con la imagen de cada sección */
+.page-head.has-bg { position: relative; isolation: isolate; }
+.page-bg { position: absolute; z-index: -1; top: -120px; bottom: -160px; left: 50%; width: 100vw; transform: translateX(-50%);
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(7, 6, 13, .95) 0%, rgba(7, 6, 13, .82) 32%, rgba(7, 6, 13, .35) 66%, rgba(7, 6, 13, .45) 100%),
+    linear-gradient(180deg, rgba(7, 6, 13, .6) 0%, rgba(7, 6, 13, 0) 25%, rgba(7, 6, 13, 0) 55%, rgba(7, 6, 13, .6) 100%),
+    var(--pbg) var(--pbg-pos, center 40%) / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0, 0, 0, .5) 75%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0, 0, 0, .5) 75%, transparent 100%); }
+.bg-credit { position: absolute; right: 0; bottom: -28px; margin: 0; font-size: .72rem; color: rgba(255, 255, 255, .45); }
+.pbg-seguridad { --pbg: url("secciones/seguridad-1920.jpg"); --pbg-m: url("secciones/seguridad-960.jpg"); }
+.pbg-comunidad { --pbg: url("secciones/comunidad-1920.jpg"); --pbg-m: url("secciones/comunidad-960.jpg"); }
+.trap { display: flex; gap: 16px; align-items: flex-start; height: 100%; }
+.trap img { flex: none; width: 96px; height: 96px; border-radius: 18px; border: 1px solid var(--line); }
+.trap h3 { margin: 2px 0 6px; }
+.trap p { color: var(--muted); margin: 0 0 8px; }
+.trap .more { font-size: .9rem; color: #c4b5fd; text-decoration: none; }
+.pbg-online { --pbg: url("secciones/online-1920.jpg"); --pbg-m: url("secciones/online-960.jpg"); --pbg-pos: 60% 35%; }
+@media (max-width: 960px) {
+  .page-bg { bottom: -60px;
+    background:
+      linear-gradient(180deg, rgba(7, 6, 13, .5) 0%, rgba(7, 6, 13, .78) 45%, rgba(7, 6, 13, .62) 100%),
+      var(--pbg-m, var(--pbg)) var(--pbg-pos, center 40%) / cover no-repeat; }
+  .bg-credit { bottom: -22px; }
+  .trap img { width: 64px; height: 64px; border-radius: 14px; }
+}
+.card-figure { margin: -22px -22px 18px; }
+.card-figure img { display: block; width: 100%; height: auto; aspect-ratio: 2560 / 1000; object-fit: cover;
+  border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--line); }
+.card-figure figcaption { padding: 6px 22px 0; font-size: .72rem; color: var(--muted); text-align: right; }
 .lead { font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: #d5d1e6; max-width: 62ch; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .hero-side { display: grid; gap: 16px; }

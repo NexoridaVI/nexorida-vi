@@ -411,6 +411,12 @@ def time_tag(dt: datetime | None, long: bool = False) -> str:
     return f'<time datetime="{dt.isoformat()}">{esc(fecha_larga(dt) if long else fecha_corta(dt))}</time>'
 
 
+def head_bg(nombre: str, credito: str = "") -> str:
+    """Imagen de fondo detrás de la cabecera de una página (la define la clase .pbg-<nombre> en style.css)."""
+    cred = f'<p class="bg-credit">Imagen de fondo: {esc(credito)}</p>' if credito else ""
+    return f'<div class="page-bg pbg-{nombre}" aria-hidden="true"></div>{cred}'
+
+
 def section_head(kicker: str, title: str, more: tuple[str, str] | None = None) -> str:
     link = f'<a class="more" href="{more[0]}">{esc(more[1])} →</a>' if more else ""
     return f'<div class="sec-head"><div><p class="kicker">{esc(kicker)}</p><h2>{esc(title)}</h2></div>{link}</div>'
@@ -963,7 +969,8 @@ def page_online(ctx: "Ctx", online: dict) -> Page:
     )
     faq = "".join(f'<details class="card faq"><summary>{esc(q["p"])}</summary><p>{esc(q["r"])}</p></details>' for q in online["faq"])
     page.body = f"""
-<section class="page-head">
+<section class="page-head has-bg">
+  {head_bg("online", "Rockstar Games")}
   <p class="kicker"><span class="dot"></span>GTA 6 Online · revisado {esc(fecha_corta(parse_dt(est['revisado'])))}</p>
   <h1>¿Existe GTA 6 Online? <span class="grad">{esc(est['titulo'])}.</span></h1>
   <p class="lead">{esc(est['resumen'])}</p>
@@ -984,6 +991,12 @@ def page_online(ctx: "Ctx", online: dict) -> Page:
 </section>
 
 <section class="card prose">
+  <figure class="card-figure">
+    <img src="{page.rel('static/secciones/gta-online-640.jpg')}" srcset="{page.rel('static/secciones/gta-online-640.jpg')} 640w, {page.rel('static/secciones/gta-online-1280.jpg')} 1280w"
+      sizes="(max-width: 900px) 100vw, 900px" width="1280" height="500" loading="lazy" decoding="async"
+      alt="Ilustración oficial del golpe al Kortz Center, la última actualización de GTA Online">
+    <figcaption>Imagen: Rockstar Games (GTA Online)</figcaption>
+  </figure>
   <h2>GTA Online no es GTA 6 Online</h2>
   <p>El <b>GTA Online</b> que se juega hoy es el modo online de <b>GTA V</b>. Sigue funcionando aparte y no forma parte de GTA VI.</p>
   <p><b>GTA 6 Online</b> es como la gente llama al futuro modo online de GTA VI. Rockstar todavía no lo ha anunciado, así que no tiene nombre
@@ -1058,7 +1071,8 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
 {login_html}
 </div>"""
     page.body = f"""
-<section class="page-head">
+<section class="page-head has-bg">
+  {head_bg("comunidad")}
   <p class="kicker"><span class="dot"></span>Comunidad NEXORIDA VI</p>
   <h1>La comunidad de <span class="grad">GTA 6 en PC</span></h1>
   <p class="lead">{esc(com['intro'])}</p>
@@ -1301,10 +1315,29 @@ def page_security(ctx: Ctx) -> Page:
         f'<li class="card"><h3>{esc(title)}</h3><p>{esc(text)}</p>{f"<span class=\"chip chip-warn\">{esc(label)}</span>" if label else ""}</li>'
         for title, text, label in t.flagged
     )
+    trampas = "".join(
+        f'<li class="card trap"><img src="{page.rel("static/secciones/" + icono + ".jpg")}" width="96" height="96" alt="" loading="lazy" decoding="async">'
+        f'<div><h3>{esc(titulo)}</h3><p>{esc(texto)}</p>'
+        + (f'<a class="more" href="{page.rel(enlace)}">Ver un caso real →</a>' if enlace else "") + '</div></li>'
+        for icono, titulo, texto, enlace in [
+            ("icono-instalador", "Instaladores falsos",
+             "Prometen GTA VI para PC en un .exe, un .zip o un «repack». Lo que instalan suele ser malware para robar contraseñas y cuentas.",
+             "noticias/estafas-gta-vi-pc-instaladores-falsos/"),
+            ("icono-verificacion", "Verificaciones falsas",
+             "Una supuesta comprobación de «no soy un robot» te pide pegar y ejecutar una orden en Windows. Ninguna web legítima hace eso.",
+             "noticias/falso-gta-vi-nube-malware-windows/"),
+            ("icono-video", "Vídeos virales",
+             "Clips de «GTA VI funcionando en PC» sin fuente que llevan a descargas o encuestas. Si Rockstar no lo ha anunciado, no es real.", ""),
+        ])
     page.body = f"""
-<section class="page-head"><p class="kicker"><span class="dot dot-warn"></span>Seguridad</p>
+<section class="page-head has-bg">{head_bg("seguridad")}<p class="kicker"><span class="dot dot-warn"></span>Seguridad</p>
 <h1>No existe ninguna descarga de <span class="grad">GTA VI para PC</span></h1>
 <p class="lead">Rockstar no ha lanzado GTA VI en PC y ningún proyecto serio de la comunidad ofrece el juego. Si algo promete lo contrario, es una estafa.</p></section>
+
+<section>
+  {section_head("Las trampas más comunes", "Así intentan engañarte")}
+  <ul class="grid-3 plain">{trampas}</ul>
+</section>
 
 <section class="split">
   <div class="card warn"><p class="kicker">Señales de alarma</p><h2>Huye si te piden…</h2>
