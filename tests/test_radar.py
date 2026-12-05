@@ -152,8 +152,14 @@ class PaginaTest(unittest.TestCase):
             out = construir(tmp)
             home = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn("home-radar", home)
-            self.assertIn(RADAR["bitacora"][0]["titulo"], home)  # último cambio de la bitácora
-            self.assertNotIn("data-days-since", home)          # sin contador de días en la portada
+            self.assertIn('data-days-since="2026-11-19"', home)  # días sin versión de PC desde el estreno
+            self.assertIn(">8</b><span>días", home)              # 27 nov − 19 nov
+            self.assertIn("data-rotate", home)                   # últimas noticias rotando
+            noticias = json.loads((ROOT / "content" / "noticias.json").read_text(encoding="utf-8"))
+            ultimas = sorted(noticias, key=lambda a: a["fecha"], reverse=True)[:5]
+            self.assertEqual(home.count('class="hr-slide'), len(ultimas))
+            self.assertEqual(home.count('class="hr-slide is-on"'), 1)
+            self.assertIn(f'noticias/{ultimas[0]["slug"]}/', home)
             self.assertNotIn("Lo que tardó Rockstar", home)
 
 

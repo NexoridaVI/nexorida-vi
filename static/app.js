@@ -34,6 +34,52 @@ document.addEventListener("DOMContentLoaded", function () {
   var civil = function (iso) { var p = String(iso).split("-").map(Number); return p.length === 3 && !p.some(isNaN) ? Date.UTC(p[0], p[1] - 1, p[2]) : NaN; };
 
   // Contador de días desde el lanzamiento en consolas.
+  // Portada: últimas noticias rotando. Se pausa al pasar el ratón o con el foco, y si la pestaña no se ve.
+  $$("[data-rotate]").forEach(function (box) {
+    var slides = $$(".hr-slide", box), dots = $$(".hr-dot", box);
+    if (slides.length < 2) return;
+    // Con «reducir movimiento» (Windows lo activa al quitar las animaciones) rota más despacio y solo con fundido.
+    var ms = Math.max(3000, parseInt(box.getAttribute("data-rotate"), 10) || 6000) * (reduceMotion ? 1.5 : 1);
+    var cur = 0, timer = null, paused = false;
+    box.style.setProperty("--hr-ms", ms + "ms");
+    var wrap = box.querySelector(".hr-dots");
+    if (wrap) wrap.hidden = false;
+    function show(n) {
+      var prev = slides[cur];
+      cur = (n + slides.length) % slides.length;
+      slides.forEach(function (s, i) {
+        var on = i === cur;
+        s.classList.toggle("is-on", on);
+        s.classList.toggle("is-out", s === prev && !on);
+        if (on) { s.removeAttribute("aria-hidden"); s.removeAttribute("tabindex"); }
+        else { s.setAttribute("aria-hidden", "true"); s.setAttribute("tabindex", "-1"); }
+      });
+      dots.forEach(function (d, i) {
+        d.classList.remove("is-on");
+        d.classList.toggle("is-done", i < cur);
+        if (i === cur) { void d.offsetWidth; d.classList.add("is-on"); d.setAttribute("aria-current", "true"); }
+        else d.removeAttribute("aria-current");
+      });
+    }
+    function plan() {
+      clearTimeout(timer);
+      if (!paused && !document.hidden) timer = setTimeout(function () { show(cur + 1); plan(); }, ms);
+    }
+    function pausa(p) {
+      paused = p; box.classList.toggle("is-paused", p);
+      if (!p && dots[cur]) { dots[cur].classList.remove("is-on"); void dots[cur].offsetWidth; dots[cur].classList.add("is-on"); }
+      plan();
+    }
+    dots.forEach(function (d, i) { d.addEventListener("click", function () { show(i); plan(); }); });
+    box.addEventListener("mouseenter", function () { pausa(true); });
+    box.addEventListener("mouseleave", function () { pausa(false); });
+    box.addEventListener("focusin", function () { pausa(true); });
+    box.addEventListener("focusout", function (e) { if (!box.contains(e.relatedTarget)) pausa(false); });
+    document.addEventListener("visibilitychange", plan);
+    show(0);
+    plan();
+  });
+
   $$("[data-days-since]").forEach(function (el) {
     var days = Math.round((civil(hoyMadrid) - civil(el.getAttribute("data-days-since"))) / 86400000);
     if (days >= 0) el.textContent = String(days);

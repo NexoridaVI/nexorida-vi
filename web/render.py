@@ -855,7 +855,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
     {home_com}
   </div>
   <div class="hero-side">
-    {home_card(ctx, page, radar)}
+    {home_card(ctx, page, radar, articles)}
     {leader_card}
   </div>
 </section>

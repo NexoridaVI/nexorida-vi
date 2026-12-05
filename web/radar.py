@@ -506,20 +506,39 @@ def page_radar(ctx: Ctx, radar: dict, sec_docs: list[dict] | None = None) -> Pag
     return page
 
 
-def home_card(ctx: Ctx, page: Page, radar: dict) -> str:
-    """Tarjeta de la portada: estado, fuentes vigiladas y último cambio, enlazando al radar."""
-    vig = resumen_vigilancia(radar)
-    ultimo = radar["bitacora"][0] if radar.get("bitacora") else None
+def home_card(ctx: Ctx, page: Page, radar: dict, articles: list | None = None) -> str:
+    """Tarjeta de la portada: días sin versión de PC (o el anuncio) y las últimas noticias rotando."""
     href = page.rel("gta-6-pc-fecha-de-salida/")
     est = radar["estado"]
-    ult = (f'<a class="hr-last" href="{href}#bitacora"><span>Último cambio · {esc(fc(d(ultimo["fecha"])))}</span>'
-           f'<b>{esc(ultimo["titulo"])}</b></a>') if ultimo else ""
+    launch = d(radar["lanzamiento_consolas"])
+    if est.get("anunciado"):
+        cabeza = (f'<div class="hr-state"><b>Anunciado</b><span>{esc(est["titular"])}</span></div>')
+    else:
+        dias = max(0, (hoy_madrid(ctx.built) - launch).days)
+        cabeza = (f'<div class="counter-num"><b data-days-since="{launch.isoformat()}">{dias}</b><span>días</span></div>'
+                  f'<p class="counter-sub">sin versión de PC desde que salió en consolas ({esc(fc(launch))})</p>')
+    recientes = (articles or [])[:5]
+    noticias = ""
+    if recientes:
+        slides = "".join(
+            f'<a class="hr-slide{" is-on" if i == 0 else ""}" href="{page.rel("noticias/" + a.slug + "/")}"'
+            f'{"" if i == 0 else " aria-hidden=\"true\" tabindex=\"-1\""}>'
+            f'<span class="hr-meta"><span class="hr-tag">{esc(a.tag)}</span>{time_tag(a.date)}</span>'
+            f'<b>{esc(a.title)}</b></a>'
+            for i, a in enumerate(recientes)
+        )
+        dots = "".join(
+            f'<button type="button" class="hr-dot{" is-on" if i == 0 else ""}" aria-label="Noticia {i + 1} de {len(recientes)}"'
+            f'{" aria-current=\"true\"" if i == 0 else ""}></button>'
+            for i in range(len(recientes))
+        ) if len(recientes) > 1 else ""
+        noticias = (f'<div class="hr-news" data-rotate="6000" aria-roledescription="carrusel" aria-label="Últimas noticias">'
+                    f'<p class="hr-k"><span class="dot"></span>Últimas noticias</p>'
+                    f'<div class="hr-stage" aria-live="polite">{slides}</div>'
+                    f'{f"<div class=\"hr-dots\" hidden>{dots}</div>" if dots else ""}</div>')
     return f"""<div class="card counter home-radar">
-      <p class="kicker">Radar del PC</p>
-      <div class="hr-state"><b>{"Anunciado" if est.get("anunciado") else "Sin anuncio"}</b>
-        <span>{esc(est["titular"])}</span></div>
-      <a class="hr-src" href="{href}#fuentes"><b>{vig["confirmado"]} de {vig["total"]}</b> fuentes vigiladas confirman PC
-        <span>{(str(vig["indicio"]) + " con indicios · ") if vig["indicio"] else ""}todas revisadas desde el {esc(fc(vig["revisado"]))}</span></a>
-      {ult}
-      <a class="more" href="{href}">Ver el radar →</a>
+      <p class="kicker">Esperando GTA VI en PC</p>
+      {cabeza}
+      {noticias}
+      <div class="hr-links"><a class="more" href="{href}">Ver el radar →</a><a class="more" href="{page.rel("noticias/")}">Todas las noticias →</a></div>
     </div>"""
