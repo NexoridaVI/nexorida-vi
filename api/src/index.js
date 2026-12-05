@@ -21,7 +21,7 @@ export default {
 };
 
 export async function handle(req, env, ctx, deps = {}) {
-  const fetcher = deps.fetch || fetch;
+  const fetcher = deps.fetch || ((...a) => fetch(...a));  // fetch suelto (sin «this») falla en Workers
   const now = deps.now ? deps.now() : Date.now();
   const url = new URL(req.url);
   const cors = corsHeaders(env, req);
