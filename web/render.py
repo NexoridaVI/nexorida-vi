@@ -728,7 +728,7 @@ def changes_card(ctx: "Ctx", page: Page, limit: int = 6, title: str = "Últimos 
                 f'<time datetime="{c["t"].isoformat()}">{esc(when)}</time></li>')
 
     lis = "".join(li(c) for c in items)
-    return (f'<div class="card changes"><div class="lead-top"><p class="kicker">{esc(title)}</p>{live_pill(ctx, "live-sm")}</div>'
+    return (f'<div class="card changes"><p class="kicker">{esc(title)}</p>'
             f'<ol class="ch-list">{lis}</ol>'
             '<p class="small muted">De la carrera, las retiradas y nuestras noticias. Solo cambios reales.</p></div>')
 
@@ -739,7 +739,7 @@ def lab_leader_card(ctx: "Ctx", page: Page) -> str:
     if not lead:
         return ""
     return f"""<a class="card glow lead-card" href="{page.rel('ports/' + lead.slug + '/')}">
-  <div class="lead-top"><p class="kicker">Líder de la carrera</p>{live_pill(ctx, "live-sm")}</div>
+  <p class="kicker">Líder de la carrera</p>
   <div class="lead-top"><h3>{esc(lead.name)}</h3><span class="tags">{lab_tags(lead)}</span></div>
   <div class="big-num">{esc(pct(lead.score))}{lab_delta_badge(ctx, lead)}</div>
   {scorebar(lead.score, big=True, mark=30)}
@@ -783,7 +783,6 @@ def page_lab_build(ctx: "Ctx", b) -> Page:
 <section class="page-head">
   <p class="kicker"><span class="dot"></span>Puesto #{b.rank} de {len(lab.ranked)} en la carrera</p>
   <h1>{esc(b.name)}</h1>
-  <p>{live_pill(ctx)}</p>
   <p class="lead">{esc(b.name)} es una versión no oficial que intenta ejecutar GTA VI en PC. La comunidad le da un
   {esc(pct(b.score))} con {esc(b.rt_es)}: {esc("ya es jugable" if b.playable else "todavía no es jugable")} y va a {esc(fmt_fps(b.fps))}.</p>
 </section>
@@ -1089,7 +1088,7 @@ def page_ports(ctx: Ctx) -> Page:
     watch_table = ranking_table(page, watch, show_rank=False, caption="Proyectos en observación", ctx=ctx) if watch else ""
     page.body = f"""
 <section class="page-head">
-  <p class="kicker">{live_pill(ctx)}<span>Probado por la comunidad</span></p>
+  <p class="kicker"><span class="dot"></span>Probado por la comunidad</p>
   <h1>Ports de GTA VI para PC: <span class="grad">la carrera</span></h1>
   <p class="lead">Desde el 30 de noviembre, la clasificación la decide la comunidad: {fmt_num(lab.testers_total)} probadores han enviado
   {fmt_num(lab.reports_total)} informes sobre cómo va cada versión. Aquí la tienes en español. No son versiones oficiales y no enlazamos ninguna.</p>
@@ -1174,7 +1173,6 @@ def page_project(ctx: Ctx, p: Project) -> Page:
 <section class="page-head">
   <p class="kicker"><span class="dot"></span>{esc(rank)}</p>
   <h1>{esc(p.name)}</h1>
-  <p>{live_pill(ctx)}</p>
   <p class="lead">{intro}</p>
 </section>
 <section class="split">
