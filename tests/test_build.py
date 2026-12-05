@@ -126,7 +126,7 @@ class BuildTest(unittest.TestCase):
 
     def test_social_and_live_pill(self):
         home = (self.out / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="https://discord.gg/nexoriavi"', home)
+        self.assertIn('href="https://discord.gg/nexoridavi"', home)
         self.assertIn('href="https://x.com/NEXORIAVI"', home)
         # La hora es la de los datos de los ports (campo 'updated' de PortWatch), no la de generación.
         self.assertIn('data-updated="2026-11-27T08:00:00+00:00"', home)  # último cambio real: hora de PortWatch Lab
