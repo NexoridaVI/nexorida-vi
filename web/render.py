@@ -1034,6 +1034,14 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
                      else f["estado"])]
     )
     normas = "".join(f"<li>{esc(n)}</li>" for n in com["normas"])
+    normas_html = f"""<section id="normas" class="com-sec">
+  {section_head("Para que esto funcione", "Normas")}
+  <div class="card prose com-normas">
+  <ul class="checks ok">{normas}</ul>
+  <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.
+  Todo lo que publica la comunidad pasa antes por moderación.</p>
+  </div>
+</section>"""
     interactivo = ""
     if ctx.api:
         page.community = True
@@ -1064,10 +1072,13 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
 <div class="com-app" data-api="{esc(ctx.api)}" data-login="{'1' if ctx.login else '0'}" data-discord="{esc(discord_url)}" data-privacy="{page.rel('privacidad/')}">
 <noscript><p class="card small">Para votar, buscar grupo o enviar aportes necesitas activar JavaScript.</p></noscript>
 
+<div class="com-duo">
 <section id="pregunta" class="com-sec">
   {section_head("Cada día una nueva", "La pregunta del día")}
   <div class="card poll" data-c="pregunta"><p class="muted">Cargando la pregunta de hoy…</p></div>
 </section>
+{normas_html}
+</div>
 
 {login_html}
 </div>"""
@@ -1080,18 +1091,11 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
   <div class="cta-row">{discord_cta(ctx, "Únete al Discord")}{x_button(ctx)}</div>
   {'<p class="com-live" data-c="discord" hidden></p>' if ctx.api else ''}
 </section>
-{interactivo}
 <section>
   {section_head("Qué encontrarás", "Lo que hay y lo que viene")}
   <ul class="grid-3 plain">{cards}</ul>
 </section>
-
-<section class="card prose" id="normas">
-  <h2>Normas</h2>
-  <ul class="checks ok">{normas}</ul>
-  <p class="small muted">Como en toda la web: nunca compartimos ni enlazamos el juego, versiones filtradas ni nada que permita obtenerlo.
-  Todo lo que publica la comunidad pasa antes por moderación.</p>
-</section>
+{interactivo or normas_html}
 """
     return page
 
