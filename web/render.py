@@ -46,6 +46,11 @@ class Ctx:
         return api_url(self.site)
 
     @property
+    def login(self) -> bool:
+        """Tablón «Busco grupo» y aportes con login de Discord encendidos."""
+        return login_activo(self.site)
+
+    @property
     def adsense_account(self) -> str | None:
         """ID de AdSense para verificar la web (metaetiqueta y ads.txt), aunque los anuncios estén apagados."""
         return adsense_account(self.site)
@@ -142,15 +147,26 @@ API_RE = re.compile(r"(?:http://localhost:\d{2,5})|https://[a-z0-9](?:[a-z0-9-]*
 
 
 def api_url(site: dict) -> str | None:
-    """API de comunidad. Trata datos personales (login con Discord), así que exige identificar al responsable."""
+    """API de comunidad. Sin login (pregunta del día y datos del Discord) basta un correo de contacto."""
     u = (site.get("api_url") or "").strip().rstrip("/")
     if not u:
         return None
     if not API_RE.fullmatch(u):
         raise ValueError(f"api_url no válida: {u!r} (debe ser https://dominio, sin ruta)")
-    if not legal_ready(site):
-        raise ValueError("La comunidad con inicio de sesión necesita " + ", ".join(LEGAL_FIELDS) + " en site.json (RGPD y LSSI)")
+    if not (site.get("contacto_email") or "").strip():
+        raise ValueError("La comunidad necesita contacto_email en site.json")
     return u
+
+
+def login_activo(site: dict) -> bool:
+    """Login con Discord (tablón y aportes): trata datos personales, así que exige identificar al responsable (RGPD)."""
+    if not site.get("comunidad_login"):
+        return False
+    if not api_url(site):
+        raise ValueError("comunidad_login necesita api_url")
+    if not legal_ready(site):
+        raise ValueError("El login de la comunidad necesita " + ", ".join(LEGAL_FIELDS) + " en site.json (RGPD y LSSI)")
+    return True
 
 
 def adsense_account(site: dict) -> str | None:
@@ -882,7 +898,8 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
     home_com = ""
     if ctx.api:
         page.community = True
-        home_com = (f'<div class="home-com" data-api="{esc(ctx.api)}" data-c="home" data-href="{page.rel("comunidad/")}" hidden></div>')
+        home_com = (f'<div class="home-com" data-api="{esc(ctx.api)}" data-login="{"1" if ctx.login else "0"}" data-c="home" '
+                    f'data-href="{page.rel("comunidad/")}" hidden></div>')
     recent_removed = "".join(
         f'<li><span>{esc(r.name)}<span class="sub">{esc(r.cause_es[:1].upper() + r.cause_es[1:])}</span></span><span class="meta">{time_tag(r.at) if r.at else "sin fecha"}</span></li>'
         for r in ctx.removed[:5]
@@ -1060,23 +1077,17 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
         f'<h3>{esc(f["titulo"])}</h3><p>{esc(f["texto"])}</p></li>'
         for f in com["funciones"]
         # lo que depende de la API de comunidad solo cuenta como disponible si está encendida
-        for est in [("proximamente" if f.get("requiere_api") and not ctx.api else f["estado"])]
+        for est in [("proximamente" if (f.get("requiere_api") and not ctx.api) or (f.get("requiere_login") and not ctx.login)
+                     else f["estado"])]
     )
     normas = "".join(f"<li>{esc(n)}</li>" for n in com["normas"])
     interactivo = ""
     if ctx.api:
         page.community = True
         discord_url = safe_social_url("discord", ctx.site.get("discord")) or ""
-        interactivo = f"""
-<div class="com-app" data-api="{esc(ctx.api)}" data-discord="{esc(discord_url)}" data-privacy="{page.rel('privacidad/')}">
-<noscript><p class="card small">Para votar, buscar grupo o enviar aportes necesitas activar JavaScript.</p></noscript>
-
-<section id="pregunta" class="com-sec">
-  {section_head("Cada día una nueva", "La pregunta del día")}
-  <div class="card poll" data-c="pregunta"><p class="muted">Cargando la pregunta de hoy…</p></div>
-</section>
-
-<section id="grupos" class="com-sec">
+        login_html = ""
+        if ctx.login:
+            login_html = f"""<section id="grupos" class="com-sec">
   {section_head("GTA Online en PC", "Busco grupo")}
   <p class="muted com-intro">Encuentra gente para jugar a GTA Online (GTA V) en PC, en español. Cada anuncio lo revisa una persona antes de publicarse
   y caduca solo. Cuando exista GTA 6 Online en PC, también estará aquí.</p>
@@ -1095,7 +1106,17 @@ def page_community(ctx: "Ctx", com: dict) -> Page:
 <section id="aportes" class="com-sec">
   {section_head("Lo que envía la comunidad", "Aportes")}
   <div data-c="aportes"><p class="muted">Cargando aportes…</p></div>
+</section>"""
+        interactivo = f"""
+<div class="com-app" data-api="{esc(ctx.api)}" data-login="{'1' if ctx.login else '0'}" data-discord="{esc(discord_url)}" data-privacy="{page.rel('privacidad/')}">
+<noscript><p class="card small">Para votar, buscar grupo o enviar aportes necesitas activar JavaScript.</p></noscript>
+
+<section id="pregunta" class="com-sec">
+  {section_head("Cada día una nueva", "La pregunta del día")}
+  <div class="card poll" data-c="pregunta"><p class="muted">Cargando la pregunta de hoy…</p></div>
 </section>
+
+{login_html}
 </div>"""
     page.body = f"""
 <section class="page-head">
@@ -1543,7 +1564,7 @@ en el aviso de consentimiento que aparece en tu primera visita.</p>
         cookies = """<h2>Cookies</h2>
 <p><b>Esta web no usa cookies</b>, ni propias ni de terceros, y no tiene analítica ni anuncios. Por eso no ves ningún aviso de cookies.
 Si algún día añadimos anuncios, lo indicaremos aquí y te pediremos permiso antes de usar ninguna cookie.</p>"""
-    if ctx.api:
+    if ctx.login:
         cookies = cookies.replace("<b>Esta web no usa cookies</b>, ni propias ni de terceros",
                                   "<b>Esta web no usa cookies</b> de terceros ni de seguimiento")
         cookies = cookies.replace("Por eso no ves ningún aviso de cookies.",
@@ -1568,6 +1589,11 @@ cuando la borres. Puedes <b>borrar tu cuenta y todo lo que has publicado</b> al 
 <li><b>Proveedores:</b> Cloudflare (servidor y base de datos de la API) y Discord (inicio de sesión y moderación). Pueden tratar datos
 fuera del Espacio Económico Europeo con las garantías del Marco de Privacidad de Datos UE-EE. UU. y cláusulas contractuales tipo.</li>
 </ul>"""
+    elif ctx.api:
+        comunidad = """<h2>Comunidad: pregunta del día</h2>
+<p>La pregunta del día se vota <b>sin cuenta</b>. Para que cada persona vote una vez guardamos una huella cifrada (HMAC) de tu IP
+que no permite recuperarla y se borra a los 8 días; los totales se conservan sin datos personales. No usamos cookies para esto.
+Base legal: nuestro interés legítimo en que la votación sea justa (art. 6.1.f RGPD). La votación funciona sobre Cloudflare.</p>"""
     else:
         comunidad = ""
     contacto = contacto_html(ctx)
@@ -1581,7 +1607,7 @@ fuera del Espacio Económico Europeo con las garantías del Marco de Privacidad 
 <h2>Responsable</h2>
 <p>El responsable de esta web es {resp}. Para cualquier cuestión sobre privacidad, {contacto}.</p>
 <h2>Qué datos se tratan</h2>
-{'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
+{'<p>Para leer la web <b>no te pedimos ningún dato personal</b>. Solo si participas en la comunidad tratamos los datos que se explican más abajo.</p>' if ctx.login else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>. La pregunta del día se vota sin cuenta (más abajo).</p>' if ctx.api else '<p>NEXORIDA VI no tiene registro de usuarios, formularios ni comentarios: <b>no te pedimos ningún dato personal</b>.</p>'}
 <p>Como en cualquier web, los servidores que la alojan y la protegen reciben datos técnicos de tu visita (dirección IP, navegador,
 página solicitada) para servirla y defenderla de abusos: {hosts}.
 Nosotros no usamos esos registros para identificarte.</p>

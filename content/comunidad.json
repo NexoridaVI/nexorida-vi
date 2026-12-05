@@ -21,7 +21,7 @@
       "titulo": "Aportes de la comunidad",
       "texto": "Envía preguntas, avisos e ideas. Se revisan a mano y los aprobados salen en la web con tu nombre de Discord.",
       "estado": "activo",
-      "requiere_api": true
+      "requiere_login": true
     },
     {
       "titulo": "Avisos a la carta",
@@ -42,7 +42,7 @@
       "titulo": "Busco grupo: GTA Online en PC",
       "texto": "Un tablón para encontrar gente con la que jugar a GTA Online (GTA V) en PC. Cuando GTA 6 Online exista en PC, también estará aquí.",
       "estado": "activo",
-      "requiere_api": true
+      "requiere_login": true
     }
   ],
   "normas": [

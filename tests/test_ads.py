@@ -40,7 +40,7 @@ class AdsVerifyOnlyTest(unittest.TestCase):
     def test_verification_without_ads(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "s"
-            build.build(out, FIX, now=NOW, site_overrides={"adsense_client": CLIENT, "anuncios_activos": False, **NO_LEGAL})
+            build.build(out, FIX, now=NOW, site_overrides={"adsense_client": CLIENT, "anuncios_activos": False, "api_url": "", **NO_LEGAL})
             home = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'<meta name="google-adsense-account" content="{CLIENT}">', home)
             self.assertNotIn("googlesyndication", home)

@@ -25,7 +25,7 @@ class ComunidadOffTest(unittest.TestCase):
     def test_sin_api_no_hay_partes_interactivas(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "s"
-            build.build(out, FIX, now=NOW, site_overrides={"api_url": "", **NO_LEGAL})
+            build.build(out, FIX, now=NOW, site_overrides={"api_url": "", "comunidad_login": False, **NO_LEGAL})
             com = (out / "comunidad" / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("data-api", com)
             self.assertNotIn("comunidad.js", com)
@@ -38,7 +38,7 @@ class ComunidadOffTest(unittest.TestCase):
     def test_preguntas_con_fecha(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "s"
-            build.build(out, FIX, now=NOW, site_overrides={"api_url": "", **NO_LEGAL})
+            build.build(out, FIX, now=NOW, site_overrides={"api_url": "", "comunidad_login": False, **NO_LEGAL})
             data = json.loads((out / "data" / "preguntas.json").read_text(encoding="utf-8"))["preguntas"]
             self.assertGreaterEqual(len(data), 30)
             fechas = [p["fecha"] for p in data]
@@ -48,10 +48,33 @@ class ComunidadOffTest(unittest.TestCase):
 
 
 class ComunidadOnTest(unittest.TestCase):
-    def test_api_exige_datos_del_responsable(self):
+    def test_login_exige_datos_del_responsable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                build.build(Path(tmp) / "s", FIX, now=NOW, site_overrides={"api_url": API, "comunidad_login": True,
+                                                                           **NO_LEGAL, "contacto_email": "c@example.com"})
+
+    def test_api_sin_correo_no(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 build.build(Path(tmp) / "s", FIX, now=NOW, site_overrides={"api_url": API, **NO_LEGAL})
+
+    def test_sin_login_solo_pregunta(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "s"
+            build.build(out, FIX, now=NOW, site_overrides={"api_url": API, "comunidad_login": False, "adsense_client": "",
+                                                           **NO_LEGAL, "contacto_email": "c@example.com"})
+            com = (out / "comunidad" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-login="0"', com)
+            self.assertIn('id="pregunta"', com)
+            self.assertNotIn('id="grupos"', com)
+            self.assertNotIn('id="participa"', com)
+            self.assertNotIn("Ya disponible</span><h3>Busco grupo", com)
+            priv = (out / "privacidad" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("pregunta del día", priv)
+            self.assertNotIn("nx_s", priv)
+            self.assertIn("Esta web no usa cookies</b>, ni propias", priv)
+            self.assertIn("c@example.com", priv)
 
     def test_api_mal_formada(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -61,7 +84,7 @@ class ComunidadOnTest(unittest.TestCase):
     def test_con_api(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "s"
-            build.build(out, FIX, now=NOW, site_overrides={"api_url": API, "adsense_client": "", **LEGAL})
+            build.build(out, FIX, now=NOW, site_overrides={"api_url": API, "comunidad_login": True, "adsense_client": "", **LEGAL})
             com = (out / "comunidad" / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'data-api="{API}"', com)
             self.assertIn("static/comunidad.js?v=", com)

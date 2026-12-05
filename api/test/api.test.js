@@ -76,7 +76,7 @@ beforeEach(async () => {
     DB: crearD1(SCHEMA), SITE_ORIGIN: SITE, API_ORIGIN: API, SESSION_SECRET: "secreto-de-pruebas",
     DISCORD_CLIENT_ID: "123", DISCORD_CLIENT_SECRET: "s", DISCORD_BOT_TOKEN: "b", DISCORD_PUBLIC_KEY: pub,
     DISCORD_GUILD_ID: "555", DISCORD_MOD_CHANNEL_ID: "777", DISCORD_GROUPS_CHANNEL_ID: "888",
-    GITHUB_TOKEN: "gh", GITHUB_REPO: "NexoridaVI/nexorida-vi",
+    GITHUB_TOKEN: "gh", GITHUB_REPO: "NexoridaVI/nexorida-vi", LOGIN_ACTIVO: "1",
     PREGUNTAS: [
       { fecha: "2026-12-04", texto: "¿Ayer?", opciones: ["Sí", "No"] },
       { fecha: HOY, texto: "¿Comprarías GTA VI en PC el primer día?", opciones: ["Sí", "No", "Esperaré rebajas"] },
@@ -231,6 +231,16 @@ test("tareas periódicas: limpieza y aviso a GitHub para actualizar la web", asy
   const gh = llamadas.find((c) => c.url.includes("/actions/workflows/deploy.yml/dispatches"));
   assert.ok(gh);
   assert.equal(JSON.parse(gh.init.body).ref, "main");
+});
+
+test("con el login apagado solo funcionan la pregunta y las lecturas", async () => {
+  env.LOGIN_ACTIVO = "0";
+  assert.equal((await call(req("GET", "/auth/login", { origin: null }))).status, 503);
+  assert.equal((await call(req("POST", "/grupos", { body: grupoValido }))).status, 503);
+  assert.equal((await call(req("POST", "/aportes", { body: { tipo: "idea", texto: "x".repeat(30) } }))).status, 503);
+  assert.equal((await call(req("GET", "/me"))).status, 503);
+  assert.equal((await call(req("GET", "/grupos"))).status, 200);
+  assert.equal((await call(req("POST", "/pregunta", { body: { id: HOY, opcion: 0 } }))).status, 200);
 });
 
 test("rutas desconocidas y preflight", async () => {

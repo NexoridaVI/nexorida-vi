@@ -10,5 +10,7 @@
   "responsable_nombre": "",
   "responsable_nif": "",
   "responsable_domicilio": "",
-  "contacto_email": ""
+  "contacto_email": "contacto@nexorida.es",
+  "api_url": "https://api.nexorida.es",
+  "comunidad_login": false
 }

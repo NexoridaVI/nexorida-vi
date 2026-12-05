@@ -20,6 +20,7 @@ API_ORIGIN = "https://api.nexorida.es"
 PREGUNTAS_URL = "https://nexorida.es/data/preguntas.json"
 GITHUB_REPO = "NexoridaVI/nexorida-vi"
 GITHUB_WORKFLOW = "deploy.yml"
+LOGIN_ACTIVO = "0"   # "1" abre el tablón y los aportes con login de Discord (exige datos del responsable en la web)
 # Datos públicos de la aplicación de Discord «NEXORIDA Web» (no son secretos):
 DISCORD_CLIENT_ID = "1578553849000759427"
 DISCORD_PUBLIC_KEY = "f7253882ad8d8157c6426d83452fa3e88965bde0daefa0ec0b95ea55fb94682b"

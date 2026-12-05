@@ -8,6 +8,7 @@
   var API = root.getAttribute("data-api");
   var DISCORD = root.getAttribute("data-discord") || "";
   var PRIVACY = root.getAttribute("data-privacy") || "/privacidad/";
+  var LOGIN = root.getAttribute("data-login") === "1";  // sin login: solo pregunta del día y datos del Discord
   var state = { me: null, catalogo: null, grupos: [], filtro: { region: "", actividad: "" } };
 
   // ------------------------------------------------------------ utilidades
@@ -322,7 +323,7 @@
     var el = document.querySelector('[data-c="home"]');
     if (!el) return;
     var href = el.getAttribute("data-href") || "/comunidad/";
-    Promise.all([api("/pregunta").catch(function () { return null; }), api("/grupos").catch(function () { return null; })]).then(function (r) {
+    Promise.all([api("/pregunta").catch(function () { return null; }), LOGIN ? api("/grupos").catch(function () { return null; }) : null]).then(function (r) {
       var p = r[0] && r[0].hoy, g = r[1] && r[1].grupos;
       if (!p && !g) return;
       fill(el, h("div", { class: "home-com-in" },
@@ -360,7 +361,7 @@
     });
   }
 
-  api("/catalogo").then(function (c) {
+  if (LOGIN) api("/catalogo").then(function (c) {
     state.catalogo = c;
     cargarTodo();
   }, function () {
@@ -371,7 +372,7 @@
   api("/pregunta").then(function (d) { renderPregunta(root.querySelector('[data-c="pregunta"]'), d); }, function () {
     fill(root.querySelector('[data-c="pregunta"]'), h("p", { class: "muted", text: "La pregunta del día no está disponible ahora mismo." }));
   });
-  api("/aportes").then(function (d) { renderAportes(d.aportes || []); }, function () {
+  if (LOGIN) api("/aportes").then(function (d) { renderAportes(d.aportes || []); }, function () {
     fill(root.querySelector('[data-c="aportes"]'), h("p", { class: "muted", text: "Los aportes no están disponibles ahora mismo." }));
   });
   api("/discord").then(function (d) {

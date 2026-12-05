@@ -14,7 +14,7 @@ const hoy = hoyMadrid();
 const env = {
   DB: db, SITE_ORIGIN: SITE, API_ORIGIN: `http://localhost:${PORT}`, SESSION_SECRET: "solo-desarrollo",
   DISCORD_CLIENT_ID: "dev", DISCORD_CLIENT_SECRET: "dev", DISCORD_BOT_TOKEN: "dev", DISCORD_PUBLIC_KEY: "",
-  DISCORD_GUILD_ID: "1", DISCORD_MOD_CHANNEL_ID: "2", DISCORD_GROUPS_CHANNEL_ID: "",
+  DISCORD_GUILD_ID: "1", DISCORD_MOD_CHANNEL_ID: "2", DISCORD_GROUPS_CHANNEL_ID: "", LOGIN_ACTIVO: "1",
   PREGUNTAS: [
     { fecha: "2000-01-01", texto: "¿Pregunta de prueba anterior?", opciones: ["Sí", "No"] },
     { fecha: hoy, texto: "¿Comprarías GTA VI en PC el primer día?", opciones: ["Sí, de salida", "Esperaré a ver cómo rinde", "Esperaré a rebajas", "Ya lo tengo en consola"] },

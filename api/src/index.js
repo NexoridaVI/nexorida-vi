@@ -41,6 +41,8 @@ async function route(req, env, ctx, url, d) {
   const p = url.pathname.replace(/\/+$/, "") || "/";
   const m = req.method;
   if (p === "/" && m === "GET") return json({ ok: true, servicio: "NEXORIDA VI · comunidad" });
+  const conCuenta = p.startsWith("/auth/") || p === "/me" || ((p === "/grupos" || p.startsWith("/grupos/") || p === "/aportes") && m !== "GET");
+  if (conCuenta && env.LOGIN_ACTIVO !== "1") throw new HttpError(503, "Esta parte de la comunidad todavía no está abierta.");
   if (p === "/auth/login" && m === "GET") return login(env, url);
   if (p === "/auth/callback" && m === "GET") return callback(req, env, url, d);
   if (p === "/auth/logout" && m === "POST") return logout(req, env);
