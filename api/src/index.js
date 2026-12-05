@@ -445,7 +445,7 @@ async function preguntas(env, d) {
   let r;
   try {
     r = await d.fetcher(env.PREGUNTAS_URL, {
-      cf: { cacheTtl: 300, cacheEverything: true }, redirect: "error",
+      cf: { cacheTtl: 300, cacheEverything: true }, redirect: "manual",   // una redirección cuenta como fallo (no es 200)
       signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
     });
   } catch { throw fuera; }
