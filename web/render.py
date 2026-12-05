@@ -78,6 +78,7 @@ class Page:
         # Carga comunidad.js (partes interactivas) si la API de comunidad está encendida.
         self.community = False
         self.published = published
+        self.og_image: tuple[str, int, int, str] | None = None   # (url absoluta, ancho, alto, alt); por defecto og.png
 
     @property
     def depth(self) -> int:
@@ -297,6 +298,7 @@ def layout(ctx: Ctx, page: Page) -> str:
     twitter = f'<meta name="twitter:site" content="{esc(handle)}">' if handle else ""
     article_meta = (f'<meta property="article:published_time" content="{page.published.isoformat()}">'
                     if page.published else "")
+    og_img = page.og_image or (f"{ctx.base}/static/og.png", 1200, 630, f"{ctx.site['nombre']}: {ctx.site['lema']}")
     latest = ctx.articles[0] if ctx.articles else None
     ticker = ""
     if latest and page.path != f"noticias/{latest.slug}/" and ctx.built - latest.date <= timedelta(hours=72):
@@ -321,10 +323,10 @@ def layout(ctx: Ctx, page: Page) -> str:
 <meta property="og:title" content="{esc(page.title)}">
 <meta property="og:description" content="{esc(page.description)}">
 <meta property="og:url" content="{esc(url)}">
-<meta property="og:image" content="{esc(ctx.base)}/static/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{esc(ctx.site['nombre'])}: {esc(ctx.site['lema'])}">
+<meta property="og:image" content="{esc(og_img[0])}">
+<meta property="og:image:width" content="{og_img[1]}">
+<meta property="og:image:height" content="{og_img[2]}">
+<meta property="og:image:alt" content="{esc(og_img[3])}">
 {article_meta}
 <meta name="twitter:card" content="summary_large_image">
 {twitter}
@@ -491,9 +493,20 @@ def ranking_table(page: Page, rows: list[Project], show_rank: bool = True, limit
             f'<tbody>{"".join(trs)}</tbody></table></div>')
 
 
+def news_image(page: Page, a: Article, cls: str = "news-cover", sizes: str = "(max-width: 700px) 100vw, 400px",
+               eager: bool = False) -> str:
+    """Captura oficial de la noticia (servida desde la propia web) o, si no tiene, la portada SVG."""
+    if not a.image:
+        return CV.portada(a.slug, a.tag, a.title, cls)
+    base = page.rel(f"static/noticias/{a.image['id']}")
+    carga = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<img class="{cls}" src="{base}-640.jpg" srcset="{base}-640.jpg 640w, {base}-1280.jpg 1280w" sizes="{sizes}" '
+            f'width="1280" height="720" alt="{esc(a.image["alt"])}" {carga} decoding="async">')
+
+
 def article_card(page: Page, a: Article) -> str:
     return (f'<a class="card news-card" data-tag="{esc(a.tag)}" href="{page.rel("noticias/" + a.slug + "/")}">'
-            f'{CV.portada(a.slug, a.tag, a.title)}'
+            f'{news_image(page, a)}'
             f'<span class="chip">{esc(a.tag)}</span><h3>{esc(a.title)}</h3><p>{esc(a.lead)}</p>'
             f'<span class="meta">{time_tag(a.date)}</span></a>')
 
@@ -1249,10 +1262,15 @@ def page_article(ctx: Ctx, a: Article) -> Page:
     related_html = (f'<section>{section_head("Sigue leyendo", "Más noticias")}'
                     f'<div class="grid-3">{"".join(article_card(page, o) for o in related)}</div></section>') if related else ""
     cta = social_buttons(ctx)
+    cover = news_image(page, a, "article-cover", "(max-width: 900px) 100vw, 900px", eager=True)
+    if a.image:
+        credito = f'<figcaption>Imagen: {esc(a.image["credito"])}</figcaption>' if a.image["credito"] else ""
+        cover = f'<figure class="article-figure">{cover}{credito}</figure>'
+        page.og_image = (f"{ctx.base}/static/noticias/{a.image['id']}-1280.jpg", 1280, 720, a.image["alt"])
     page.body = f"""
 <nav class="crumbs" aria-label="Migas"><a href="{page.rel('noticias/')}">Noticias</a> / <span>{esc(a.tag)}</span></nav>
 <article class="article">
-  {CV.portada(a.slug, a.tag, a.title, "article-cover")}
+  {cover}
   <header><span class="chip">{esc(a.tag)}</span><h1>{esc(a.title)}</h1><p class="lead">{esc(a.lead)}</p>
   <p class="meta">{time_tag(a.date, long=True)} · {reading_minutes(a)} min de lectura · NEXORIDA VI</p>
   {share_links(ctx, url, a.title)}</header>
@@ -1265,7 +1283,7 @@ def page_article(ctx: Ctx, a: Article) -> Page:
     page.jsonld = [{
         "@context": "https://schema.org", "@type": "NewsArticle", "headline": a.title[:110], "description": a.lead,
         "datePublished": a.date.isoformat(), "dateModified": a.date.isoformat(), "inLanguage": "es",
-        "image": [f"{ctx.base}/static/og.png"],
+        "image": [page.og_image[0] if page.og_image else f"{ctx.base}/static/og.png"],
         "author": {"@type": "Organization", "name": ctx.site["nombre"], "url": ctx.base + "/"},
         "publisher": {"@type": "Organization", "name": ctx.site["nombre"],
                       "logo": {"@type": "ImageObject", "url": f"{ctx.base}/static/icon-512.png"}},

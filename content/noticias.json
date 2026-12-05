@@ -21,7 +21,12 @@
         "nombre": "Rockstar Games: GTA VI",
         "url": "https://www.rockstargames.com/VI"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "lucia-ventana",
+      "alt": "Lucia empuña una pistola junto a una ventana mojada por la lluvia",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "take-two-diez-avisos-dmca-3-diciembre",
@@ -49,7 +54,12 @@
         "nombre": "Rockstar Games: GTA VI",
         "url": "https://www.rockstargames.com/VI"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "policia-yate",
+      "alt": "La policía rodea un yate con lanchas, coches y un helicóptero",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "gta-online-navidad-2026-monstrociti-gratis",
@@ -69,7 +79,12 @@
         "nombre": "Rockstar Newswire",
         "url": "https://www.rockstargames.com/newswire/article/5175ak3855oa57/enjoy-the-holidays-in-gta-online-with-a-free-maibatsu-monstrociti"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "monstrociti",
+      "alt": "Un Maibatsu MonstroCiti verde sobre un terreno rocoso",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "como-funciona-la-carrera-de-ports",
@@ -88,7 +103,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "jason-moto-policia",
+      "alt": "Jason huye en moto perseguido por un coche patrulla y varios helicópteros",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "take-two-once-avisos-dmca-gta-vi",
@@ -106,7 +126,42 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-12-01-take-two-dmca-victory.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "jason-coche",
+      "alt": "Jason, pistola en mano, junto a la puerta de un coche, con Lucia detrás",
+      "credito": "Rockstar Games"
+    }
+  },
+  {
+    "slug": "gta-vi-parche-930-087-001-mas-de-cien-arreglos",
+    "fecha": "2026-11-30T10:00:00Z",
+    "etiqueta": "Actualizaciones",
+    "titulo": "El segundo parche de GTA VI trae más de cien arreglos para desbloquear la historia",
+    "entradilla": "La actualización 930.087.001 corrige misiones bloqueadas, cierres, pantallas negras y el clima en PS5 y Xbox Series X|S. No añade contenido nuevo.",
+    "cuerpo": [
+      "Rockstar lanzó el 30 de noviembre la segunda actualización de GTA VI, la Title Update 930.087.001, para PlayStation 5 y Xbox Series X|S. Es mucho más grande que la primera: sus notas oficiales reúnen más de cien correcciones repartidas en diez apartados.",
+      "Lo más importante es para quien se había quedado atascado. Rockstar dice haber corregido un número importante de fallos que impedían avanzar en todos los capítulos, misiones de la historia que no aparecían y misiones secundarias que se bloqueaban. En el capítulo 3, por ejemplo, ya se puede cambiar de personaje después de la misión «Missing Tourists».",
+      "También arregla muchos cierres del juego, pantallas negras, audio que faltaba o iba desincronizado, el aviso de que no se podía guardar que salía sin motivo, el clima que se quedaba fijo o cambiaba demasiado rápido y la tasa de imágenes incorrecta en Xbox Series X|S al reanudar la partida.",
+      "Hay arreglos más curiosos: el protagonista que se quedaba sudado para siempre, los intereses de la cuenta BuckMe que no se pagaban o el GPS que anunciaba los giros demasiado pronto. El resto de la lista corrige el comportamiento de la policía, los compañeros, el tráfico y los vehículos, además de errores gráficos.",
+      "Para la misión «Fully Catered», que podía aparecer dos veces e impedir completarla, Rockstar indica que ahora basta con reiniciar el juego.",
+      "Como el primer parche, este solo es para consolas. Rockstar sigue sin anunciar una versión de PC; puedes seguir el estado real en nuestro radar."
+    ],
+    "fuentes": [
+      {
+        "nombre": "Rockstar Games: notas de la Title Update 930.087.001",
+        "url": "https://support.rockstargames.com/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s"
+      },
+      {
+        "nombre": "Shacknews",
+        "url": "https://www.shacknews.com/article/151506/gta-6-title-update-patch-notes-11-30-26"
+      }
+    ],
+    "imagen": {
+      "id": "descapotable-neon",
+      "alt": "Jason y Lucia en un descapotable bajo luces de neón",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "nace-clasificacion-pruebas-comunidad",
@@ -124,7 +179,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-29-portwatch-lab.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "rusty-anchor",
+      "alt": "Clientes alzan sus copas en el bar The Rusty Anchor",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "github-retira-version-lider-gta-vi",
@@ -141,7 +201,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-27-belobug-dmca.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "atraco-fleeca",
+      "alt": "Jason y Lucia atracan una sucursal del banco Fleeca",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "multijugador-gta-vi-pc-build-privada",
@@ -159,7 +224,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-26-multiplayer-running.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "jason-moto-grupo",
+      "alt": "Jason, con casco, apunta desde una moto junto a otros dos motoristas",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "belobug-lidera-clasificacion-91",
@@ -177,7 +247,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-25-belobug-way-ahead.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "lucia-conduce",
+      "alt": "Lucia conduce mientras apunta con una pistola",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "estafas-gta-vi-pc-instaladores-falsos",
@@ -195,7 +270,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "jason-tres-hombres",
+      "alt": "Jason se enfrenta a tres hombres, uno de ellos con un cuchillo",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "take-two-dmca-leonida-3007-forks",
@@ -213,7 +293,12 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-24-take-two-dmca-leonida-forks.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "jason-pistola",
+      "alt": "Jason apunta con una pistola a un hombre armado",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "que-significaba-porcentaje-ports",
@@ -231,7 +316,41 @@
         "nombre": "PortWatch VI",
         "url": "https://portwatch-vi.xyz/news/2026-11-24-new-progress-scale.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "gasolinera-neon",
+      "alt": "Una gasolinera iluminada con neones al anochecer",
+      "credito": "Rockstar Games"
+    }
+  },
+  {
+    "slug": "gta-vi-primer-parche-01-002-002",
+    "fecha": "2026-11-23T16:00:00Z",
+    "etiqueta": "Actualizaciones",
+    "titulo": "Primer parche de GTA VI: arregla cierres, el clima y el nivel de búsqueda",
+    "entradilla": "Rockstar lanzó la actualización 01.002.002 para PS5 y Xbox Series X|S con siete correcciones. No añade contenido y no hay rastro de una versión de PC.",
+    "cuerpo": [
+      "Rockstar publicó el 23 de noviembre la primera actualización de GTA VI, cuatro días después de su lanzamiento. Es la versión 01.002.002 en PlayStation 5 y la 1.0.2.2 en Xbox Series X|S.",
+      "Según las notas oficiales, corrige varios fallos que cerraban el juego, el clima que se quedaba sin cambiar durante mucho tiempo, el autoguardado que no funcionaba bien y llamadas de teléfono que no llegaban, incluidas algunas necesarias para avanzar en la historia o desbloquear misiones.",
+      "También arregla tres problemas concretos: no poder librarse del nivel de búsqueda, no poder usar la barra de peso muerto del gimnasio y que los compañeros no entregaran las bolsas para venderlas a los peristas.",
+      "Según RockstarINTEL, la descarga ocupaba 1,6 GB en Xbox Series X|S y unos 604 MB en PS5, y no solucionaba el fallo que permitía jugar a 60 FPS en Xbox.",
+      "Las notas solo hablan de PS5 y Xbox Series X|S. Rockstar sigue sin anunciar GTA VI para PC; puedes seguir el estado real en nuestro radar."
+    ],
+    "fuentes": [
+      {
+        "nombre": "Rockstar Games: actualizaciones de lanzamiento de GTA VI",
+        "url": "https://support.rockstargames.com/articles/sN5pEdFYZdlvijKXd6xpJ/grand-theft-auto-vi-launch-updates-ps5-xbox-series-x-or-s"
+      },
+      {
+        "nombre": "RockstarINTEL",
+        "url": "https://rockstarintel.com/new-gta-vi-update-01-002-002-patch-notes-released/"
+      }
+    ],
+    "imagen": {
+      "id": "jason-gimnasio",
+      "alt": "Jason levanta pesas en el gimnasio",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "gta-vi-ventas-primer-dia-3790-millones",
@@ -255,7 +374,12 @@
         "nombre": "SEC: comunicado adjunto al 8-K",
         "url": "https://www.sec.gov/Archives/edgar/data/946581/000162828026075217/exhibit9918k.htm"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "marina-vice-city",
+      "alt": "Un puerto deportivo con el horizonte de Vice City al fondo",
+      "credito": "Rockstar Games"
+    }
   },
   {
     "slug": "rockstar-sin-fecha-gta-vi-pc",
@@ -277,6 +401,11 @@
         "nombre": "Notebookcheck",
         "url": "https://www.notebookcheck.net/GTA-6-on-PC-in-early-2027-Insider-report-sparks-some-interesting-fan-theories.1423818.0.html"
       }
-    ]
+    ],
+    "imagen": {
+      "id": "mirador-vice-city",
+      "alt": "Jason y Lucia, sentados sobre una camioneta, contemplan Vice City",
+      "credito": "Rockstar Games"
+    }
   }
 ]

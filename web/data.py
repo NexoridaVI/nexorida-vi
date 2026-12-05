@@ -399,6 +399,7 @@ class Article:
     body: list[str]
     tag: str
     sources: list[tuple[str, str]]
+    image: dict | None = None   # {"id", "alt", "credito"}: captura oficial guardada en static/noticias/<id>-640|1280.jpg
 
 
 def load_json(path: Path):
@@ -422,10 +423,19 @@ def load_articles(path: Path) -> list[Article]:
             url = safe_source_url(s.get("url"))
             if url:
                 sources.append((s["nombre"], url))
+        img = a.get("imagen")
+        if img is not None:
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", img.get("id") or "") or not (img.get("alt") or "").strip():
+                raise ValueError(f"Imagen no válida en noticia: {a.get('titulo')}")
+            carpeta = Path(path).resolve().parent.parent / "static" / "noticias"
+            for w in (640, 1280):
+                if not (carpeta / f"{img['id']}-{w}.jpg").is_file():
+                    raise ValueError(f"Falta static/noticias/{img['id']}-{w}.jpg")
+            img = {"id": img["id"], "alt": img["alt"].strip(), "credito": (img.get("credito") or "").strip()}
         out.append(Article(
             slug=_safe_slug(a.get("slug") or slugify(a["titulo"])), date=dt, title=a["titulo"],
             lead=a["entradilla"], body=list(a["cuerpo"]), tag=a.get("etiqueta", "Noticia"),
-            sources=sources,
+            sources=sources, image=img,
         ))
     slugs = [a.slug for a in out]
     if len(slugs) != len(set(slugs)):
