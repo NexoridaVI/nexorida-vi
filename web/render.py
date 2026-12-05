@@ -96,11 +96,11 @@ class Page:
 
 NAV = [
     ("", "Inicio", "inicio"),
-    ("gta-6-pc-fecha-de-salida/", "Radar PC", "radar"),
-    ("gta-6-online/", "GTA 6 Online", "online"),
-    ("ports/", "Ports", "ports"),
-    ("noticias/", "Noticias", "noticias"),
     ("comunidad/", "Comunidad", "comunidad"),
+    ("noticias/", "Noticias", "noticias"),
+    ("ports/", "Ports", "ports"),
+    ("gta-6-online/", "GTA 6 Online", "online"),
+    ("gta-6-pc-fecha-de-salida/", "Radar PC", "radar"),
     ("seguridad/", "Seguridad", "seguridad"),
 ]
 
