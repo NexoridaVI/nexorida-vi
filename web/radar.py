@@ -339,39 +339,51 @@ def historial(radar: dict, prec: list[dict], hoy: date) -> str:
     ports = sorted((p for p in prec if p["tipo"] == "port"), key=lambda p: p["c"])
     if not ports:
         return ""
-    x0 = min(0, min(p["aviso"] for p in ports)) - 20
-    x1 = max(max(p["espera"] for p in ports), hoy_n) + 30
+    MES = 30.44
+    tope = max(max(p["espera"] for p in ports), hoy_n)
+    meses_max = max(3, -(-int(tope / MES + 0.999) // 3) * 3)   # eje en meses, redondeado a múltiplos de 3
 
     def pos(n: int) -> float:
-        return round((n - x0) / (x1 - x0) * 100, 2)
+        return round(max(0, n) / (meses_max * MES) * 100, 2)
+
+    def plazo(n: int) -> str:
+        if n < 60:
+            return dias(n)
+        m = round(n / MES)
+        return f"{m} meses"
+
+    def fila(nombre: str, aviso: int | None, fin: int, valor: str, nota: str, sr: str, cls: str = "") -> str:
+        # Tramo 1: en consola sin anuncio de PC. Tramo 2: PC ya anunciado, esperando la salida.
+        a_ = fin if aviso is None else max(0, aviso)
+        t1 = f'<i class="hl-seg hl-s1" style="width:{pos(a_)}%"></i>' if a_ > 0 else ""
+        t2 = (f'<i class="hl-seg hl-s2" style="left:{pos(a_)}%;width:{round(pos(fin) - pos(a_), 2)}%"></i>'
+              if aviso is not None and fin > a_ else "")
+        return (f'<li class="hl-row {cls}" title="{esc(sr)}"><span class="hl-name">{esc(nombre)}</span>'
+                f'<div class="hl-track">{t1}{t2}</div>'
+                f'<span class="hl-val"><b>{esc(valor)}</b><small>{esc(nota)}</small></span>'
+                f'<span class="sr-only">{esc(sr)}</span></li>')
 
     rows = []
     for p in ports:
-        aprox = " (aprox.)" if p.get("anuncio_aprox") else ""
-        cuando = f"{dias(-p['aviso'])} antes del estreno" if p["aviso"] < 0 else f"{dias(p['aviso'])} después del estreno"
-        title_a = f"Anuncio del PC: {fc(p['a'])}{aprox}, {cuando}"
-        title_p = f"Salida en PC: {fc(p['p'])}, {dias(p['espera'])} después del estreno"
-        rows.append(
-            f'<li class="hl-row"><span class="hl-name">{esc(p["corto"])}</span>'
-            f'<div class="hl-track" style="--z:{pos(0)}%;--a:{pos(p["aviso"])}%;--p:{pos(p["espera"])}%">'
-            f'<i class="hl-wait"></i><i class="hl-lead"></i>'
-            f'<b class="hl-ann" title="{esc(title_a)}"></b><b class="hl-pc" title="{esc(title_p)}"></b></div>'
-            f'<span class="hl-days">{p["espera"]} d</span>'
-            f'<span class="sr-only">{esc(p["juego"])}: {esc(title_a)}. {esc(title_p)}.</span></li>')
+        aprox = " aprox." if p.get("anuncio_aprox") else ""
+        if p["aviso"] < 0:
+            nota = "anunciado antes del estreno"
+        else:
+            nota = f"anunciado a los {plazo(p['aviso'])}"
+        sr = (f"{p['juego']}: salió en consolas el {fc(p['c'])}, Rockstar anunció el PC el {fc(p['a'])}{aprox} "
+              f"y llegó a PC el {fc(p['p'])}, {dias(p['espera'])} después del estreno.")
+        rows.append(fila(p["corto"], p["aviso"], p["espera"], plazo(p["espera"]), nota, sr))
     fa = d(radar["estado"].get("fecha_anuncio"))
     if fa:
         n_a = (fa - launch).days
-        vi_track = (f'<div class="hl-track" style="--z:{pos(0)}%;--a:{pos(n_a)}%;--p:{pos(hoy_n)}%"><i class="hl-wait"></i>'
-                    f'<b class="hl-ann" title="Anuncio del PC: {esc(fc(fa))}"></b><b class="hl-today"></b></div>')
-        vi_sr = f"GTA VI: PC anunciado el {fc(fa)}, {dias(n_a)} después del estreno; hoy es el día {hoy_n}."
+        rows.append(fila("GTA VI", n_a, hoy_n, plazo(hoy_n) + " y contando", f"anunciado a los {plazo(n_a)}",
+                         f"GTA VI: PC anunciado el {fc(fa)}, {dias(n_a)} después del estreno; todavía sin salida en PC.", "hl-now"))
     else:
-        vi_track = (f'<div class="hl-track" style="--z:{pos(0)}%;--p:{pos(hoy_n)}%"><i class="hl-wait"></i>'
-                    f'<b class="hl-today"></b></div>')
-        vi_sr = f"GTA VI: {dias(hoy_n)} desde el estreno en consolas y sin anuncio de PC."
-    rows.append(f'<li class="hl-row hl-now"><span class="hl-name">GTA VI</span>{vi_track}'
-                f'<span class="hl-days">{hoy_n} d</span><span class="sr-only">{esc(vi_sr)}</span></li>')
-    ticks = "".join(f'<span class="{"tk-odd" if (n // 100) % 2 else ""}" style="left:{pos(n)}%">{n}</span>'
-                    for n in range(0, x1 + 1, 100) if n >= x0)
+        rows.append(fila("GTA VI", None, hoy_n, plazo(hoy_n) + " y contando", "sin anuncio de PC",
+                         f"GTA VI: {dias(hoy_n)} desde el estreno en consolas y sin anuncio de PC.", "hl-now"))
+    ticks = "".join(f'<span style="left:{pos(round(m * MES))}%">{"Estreno" if not m else f"{m} meses" if m == meses_max else m}</span>'
+                    for m in range(0, meses_max + 1, 3))
+    hoy_pos = pos(hoy_n)
 
     ya = [p for p in ports if p["aviso"] <= hoy_n]
     ya_txt = (", ".join(p["corto"] for p in ya)) if ya else ""
@@ -397,15 +409,17 @@ def historial(radar: dict, prec: list[dict], hoy: date) -> str:
         for p in sorted(prec, key=lambda p: p["c"])
     )
     return f"""<section id="historial">
-  {section_head("El historial de Rockstar", "Cuándo anunció y lanzó cada juego en PC")}
+  {section_head("El historial de Rockstar", "¿Cuánto tardó cada juego en llegar a PC?")}
   <div class="card hl-card">
-    <ol class="plain hl" aria-label="Días desde el estreno en consola hasta el anuncio y la salida en PC">{"".join(rows)}</ol>
-    <div class="hl-axis" aria-hidden="true"><span class="hl-axis-in">{ticks}</span></div>
-    <ul class="plain hl-legend"><li><b class="hl-ann"></b>Anuncio del PC</li><li><b class="hl-pc"></b>Salida en PC</li>
-      <li><i class="hl-lead"></i>Del anuncio a la salida</li><li><b class="hl-today"></b>GTA VI hoy</li></ul>
-    <p class="small muted">Días desde el estreno en consola (día 0); fechas de Norteamérica cuando difieren por región.
-    Fuera del gráfico: Max Payne 3, anunciado a la vez para todas las plataformas, y Red Dead Redemption, que llegó a PC
-    14 años después. Todas las fechas están en la tabla de abajo.</p>
+    <p class="hl-intro">Cada barra empieza el día en que el juego salió en consolas y termina el día en que llegó a PC.</p>
+    <ul class="plain hl-legend"><li><i class="hl-seg hl-s1"></i>En consolas, sin anuncio de PC</li>
+      <li><i class="hl-seg hl-s2"></i>PC ya anunciado, esperando la salida</li><li><i class="hl-key-now"></i>Donde está GTA VI hoy</li></ul>
+    <div class="hl-plot" style="--t:{hoy_pos}%">
+      <ol class="plain hl" aria-label="Meses desde el estreno en consola hasta la salida en PC">{"".join(rows)}</ol>
+      <div class="hl-axis" aria-hidden="true"><span class="hl-axis-in">{ticks}</span></div>
+    </div>
+    <p class="small muted">Fechas de Norteamérica cuando difieren por región. No aparecen Max Payne 3, anunciado a la vez para
+    todas las plataformas, ni Red Dead Redemption, que llegó a PC 14 años después. Las fechas exactas y sus fuentes están en la tabla.</p>
   </div>
   <ul class="plain hl-facts">{"".join(datos)}</ul>
   <details class="card hl-table"><summary>Ver la tabla completa con fuentes</summary>

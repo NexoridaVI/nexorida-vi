@@ -673,29 +673,36 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
 
 /* historial de Rockstar: carriles alineados en el estreno */
 .hl-card { padding: 22px 22px 16px; }
-.hl, .hl-axis { --name: 104px; --days: 64px; }
-.hl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--days); align-items: center; gap: 12px; height: 38px; }
+.hl-intro { margin: 0 0 10px; color: #d5d1e6; }
+.hl-plot, .hl-axis { --name: 112px; --val: 190px; }
+.hl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--val); align-items: center; gap: 14px; height: 44px; }
 .hl-name { font-weight: 700; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hl-days { font-size: .84rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .hl-track { position: relative; height: 100%; }
-.hl-track::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--z); width: 1px; background: rgba(255, 255, 255, .22); }
-.hl-wait { position: absolute; top: 50%; height: 2px; margin-top: -1px; left: var(--z); width: calc(var(--p) - var(--z)); background: rgba(255, 255, 255, .2); }
-.hl-lead { position: absolute; top: 50%; height: 8px; margin-top: -4px; left: var(--a); width: calc(var(--p) - var(--a)); border-radius: 999px;
-  background: linear-gradient(90deg, var(--cyan), var(--pink)); box-shadow: 0 0 14px rgba(255, 79, 163, .35); }
-.hl-ann, .hl-pc, .hl-today { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
-.hl-ann { left: var(--a); transform: rotate(45deg); background: var(--bg); border: 2.5px solid var(--cyan); border-radius: 2px; }
-.hl-pc { left: var(--p); border-radius: 50%; background: var(--pink); box-shadow: 0 0 10px rgba(255, 79, 163, .8); }
-.hl-now .hl-name { color: #fff; }
-.hl-now .hl-wait { height: 6px; margin-top: -3px; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 79, 163, .25), var(--pink)); }
-.hl-today { left: var(--p); border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .15), 0 0 16px #fff; }
-.hl-axis { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--days); gap: 12px; margin-top: 4px; }
-.hl-axis-in { grid-column: 2; position: relative; height: 20px; border-top: 1px solid var(--line); }
-.hl-axis-in span { position: absolute; top: 4px; transform: translateX(-50%); font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hl-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 6px; font-size: .84rem; color: var(--muted); }
+/* Línea vertical «GTA VI hoy», que cruza todas las filas a la misma altura del eje */
+.hl-track::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: rgba(255, 255, 255, .22); }
+.hl-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--t); border-left: 2px dashed rgba(255, 255, 255, .55); }
+.hl-seg { position: absolute; top: 50%; height: 14px; margin-top: -7px; }
+.hl-s1 { left: 0; border-radius: 4px 0 0 4px; background: rgba(139, 92, 246, .38); border: 1px solid rgba(167, 139, 250, .55); }
+.hl-s2 { border-radius: 0 4px 4px 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); box-shadow: 0 0 12px rgba(255, 79, 163, .3);
+  border-left: 2px solid var(--bg); }
+.hl-track > .hl-s2:first-child { border-radius: 4px; border-left: 0; }
+.hl-track > .hl-s1:last-child { border-radius: 4px; }
+.hl-val { display: grid; line-height: 1.2; }
+.hl-val b { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.hl-val small { font-size: .78rem; color: var(--muted); }
+.hl-now { margin-top: 6px; border-top: 1px solid var(--line); }
+.hl-now .hl-name, .hl-now .hl-val b { color: #fff; }
+.hl-now .hl-s1 { background: repeating-linear-gradient(135deg, rgba(139, 92, 246, .55) 0 6px, rgba(139, 92, 246, .25) 6px 12px);
+  border-color: rgba(255, 255, 255, .7); min-width: 6px; }
+.hl-axis { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--val); gap: 14px; margin-top: 2px; }
+.hl-axis-in { grid-column: 2; position: relative; height: 22px; border-top: 1px solid var(--line); }
+.hl-axis-in span { position: absolute; top: 5px; transform: translateX(-50%); font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hl-axis-in span:first-child { transform: none; }
+.hl-axis-in span:last-child { transform: translateX(-100%); }
+.hl-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; font-size: .84rem; color: var(--muted); }
 .hl-legend li { display: inline-flex; align-items: center; gap: 8px; }
-.hl-legend .hl-ann, .hl-legend .hl-pc, .hl-legend .hl-today { position: static; margin: 0; flex: none; }
-.hl-legend .hl-ann { width: 11px; height: 11px; }
-.hl-legend .hl-lead { position: static; display: inline-block; width: 26px; margin: 0; }
+.hl-legend .hl-seg { position: static; display: inline-block; width: 26px; margin: 0; border-radius: 4px; }
+.hl-key-now { display: inline-block; width: 0; height: 16px; border-left: 2px dashed rgba(255, 255, 255, .7); }
 .hl-facts { display: grid; gap: 8px; margin: 16px 0; }
 .hl-facts li { position: relative; padding-left: 20px; color: #d5d1e6; }
 .hl-facts li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--grad); }
@@ -748,15 +755,18 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
   .calc-out { grid-template-columns: 1fr; }
   .timeline.grid-2 { grid-template-columns: 1fr; }
   .log li { grid-template-columns: 1fr; gap: 4px; }
-  .hl, .hl-axis { --name: 86px; --days: 44px; }
-  .hl-axis-in .tk-odd { display: none; }
-  .hl-row, .hl-axis { gap: 8px; }
-  .hl-name { font-size: .78rem; }
+  /* En móvil: nombre y datos en una línea, la barra debajo a todo el ancho */
+  .hl-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "track track";
+    height: auto; gap: 2px 10px; padding: 8px 0 4px; }
+  .hl-name { grid-area: name; font-size: .88rem; }
+  .hl-val { grid-area: val; text-align: right; }
+  .hl-val b { font-size: .86rem; }
+  .hl-val small { font-size: .72rem; }
+  .hl-track { grid-area: track; height: 22px; }
+  .hl-axis { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hl-axis-in { grid-column: 1; }
+  .hl-axis-in span:nth-child(2n):not(:last-child), .hl-axis-in span:nth-last-child(2) { display: none; }
   .pred-hist li { grid-template-columns: 70px minmax(0, 1fr) 46px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hl-today { animation: hl-pulse 2.4s ease-in-out infinite; }
-  @keyframes hl-pulse { 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0), 0 0 22px #fff; } }
 }
 
 /* ---------- portadas de las noticias (capturas oficiales de Rockstar; SVG propio si no hay) */
