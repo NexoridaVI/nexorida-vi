@@ -384,6 +384,10 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
 .answer-more { font-size: .84rem; font-weight: 600; color: var(--cyan); }
 .com-card h3 { margin: 12px 0 6px; }
 .com-card p { color: var(--muted); margin: 0; }
+.about-link { height: 100%; }
+.about-link h3 { margin-top: 0; }
+.about-link h3 span { color: #c4b5fd; transition: margin .2s ease; }
+.about-link:hover h3 span { margin-left: 4px; }
 @media (max-width: 620px) { .answers { grid-template-columns: 1fr; } }
 
 /* ---------- historial por port */

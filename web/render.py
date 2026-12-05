@@ -1367,29 +1367,58 @@ def page_requisitos(ctx: Ctx, radar: dict) -> Page:
     return page
 
 
+ABOUT_SECCIONES = [
+    ("gta-6-pc-fecha-de-salida/", "Radar del PC", "Vigilamos las fuentes oficiales para avisar en cuanto se anuncie la versión de PC."),
+    ("noticias/", "Noticias", "Lo importante sobre GTA VI en PC, cada noticia con su fuente."),
+    ("ports/", "Carrera de ports", "El progreso de los proyectos de la comunidad, medido con pruebas públicas."),
+    ("seguridad/", "Estafas", "Cómo reconocer descargas falsas y webs fraudulentas antes de caer."),
+    ("requisitos-gta-6-pc/", "Requisitos", "Lo que se sabe, y lo que no, sobre lo que pedirá en PC."),
+    ("comunidad/", "Comunidad", "Pregunta del día, predicción semanal y nuestro Discord."),
+]
+
+
 def page_about(ctx: Ctx) -> Page:
     page = Page("acerca/", "Quiénes somos y aviso legal",
-                "NEXORIDA VI es una web de fans en español sobre GTA VI en PC. Fuentes, política de enlaces y aviso legal.", "",
+                "NEXORIDA VI es una web de fans en español sobre GTA VI en PC: qué ofrecemos, cómo verificamos, cómo contactar y aviso legal.", "",
                 crumbs=[("Quiénes somos", "acerca/")])
+    secciones = "".join(
+        f'<li><a class="card com-card about-link" href="{page.rel(ruta)}"><h3>{esc(titulo)} <span aria-hidden="true">→</span></h3>'
+        f'<p>{esc(texto)}</p></a></li>'
+        for ruta, titulo, texto in ABOUT_SECCIONES)
+    discord = (f'en <a href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank">Discord</a> o '
+               if safe_social_url("discord", ctx.site.get("discord")) else "")
+    seg = (f' (también figura en <a href="{page.rel(".well-known/security.txt")}">security.txt</a>)'
+           if (ctx.site.get("contacto_email") or "").strip() else "")
+    privacidad = ("Mostramos anuncios de Google AdSense, que solo usan cookies si lo aceptas."
+                  if ctx.adsense else "Sin cookies ni analítica: no seguimos lo que haces en la web.")
     page.body = f"""
 <section class="page-head"><p class="kicker"><span class="dot"></span>NEXORIDA VI</p><h1>Quiénes somos</h1>
-<p class="lead">Una comunidad en español que sigue la llegada de GTA VI a PC: la versión oficial y los proyectos de la comunidad, con datos verificados y sin humo.</p></section>
+<p class="lead">Una comunidad en español que sigue la llegada de GTA VI a PC: la versión oficial y los proyectos de la comunidad, con datos verificados y sin humo.</p>
+<div class="cta-row">{social_buttons(ctx)}</div></section>
+<section>
+  {section_head("Qué encontrarás", "Todo sobre GTA VI en PC, en un sitio")}
+  <ul class="grid-3 plain">{secciones}</ul>
+</section>
 <section class="card prose">
-<h2>Nuestras reglas</h2>
-<ul><li><b>Siempre con fuente.</b> Cada dato enlaza a su origen. Lo que no está confirmado, lo decimos.</li>
+<h2>Cómo trabajamos</h2>
+<ul class="checks ok">
+<li><b>Siempre con fuente.</b> Cada dato enlaza a su origen: comunicados de Rockstar y Take-Two, documentos oficiales y medios reconocidos. Lo que no está confirmado, lo decimos.</li>
+<li><b>Sin rumores como hechos.</b> Una filtración o un «me han dicho» no es una noticia. Si algo resulta ser falso, lo explicamos.</li>
 <li><b>Nada de descargas.</b> No enlazamos ni alojamos el juego, ejecutables, repositorios de ports, vídeos filtrados ni nada que permita obtener el juego.</li>
-<li><b>Mismos números que la fuente.</b> La carrera usa las reglas públicas de la clasificación de la comunidad de PortWatch VI, sin retocar nada.</li></ul>
-<h2>Fuentes</h2>
-<p>Los datos de la carrera son las pruebas de la comunidad que recopila <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>, que publica su metodología.
-Las noticias sobre la versión oficial citan a cada medio en su artículo.</p>
+<li><b>Números sin retocar.</b> La carrera de ports usa las pruebas y reglas públicas de la comunidad, tal cual. Los datos los recopila <a href="{PORTWATCH}" rel="noopener" target="_blank">PortWatch VI</a>.</li>
+<li><b>Tu privacidad, primero.</b> {privacidad} Las votaciones son anónimas y no necesitan cuenta.</li>
+</ul>
+<h2>¿Has visto un error?</h2>
+<p>Avísanos {discord}{contacto_html(ctx)}. Lo revisamos y, si tienes razón, lo corregimos cuanto antes.
+Si encuentras un fallo de seguridad en la web, escríbenos por la misma vía{seg}.</p>
+</section>
+<section class="card prose">
 <h2>Aviso legal</h2>
 {titular_html(ctx)}
 <p>NEXORIDA VI es una web de fans sin relación con Rockstar Games ni con Take-Two Interactive. Grand Theft Auto, GTA y sus logotipos son marcas de sus propietarios.
 Si eres titular de derechos y crees que algún contenido de esta web te afecta, {contacto_html(ctx)} y lo revisaremos.</p>
-<p>{"Esta web muestra anuncios de Google AdSense, que usan cookies solo si lo aceptas." if ctx.adsense else "Esta web no usa cookies ni analítica."}
-Más detalles en la <a href="{page.rel('privacidad/')}">política de privacidad y cookies</a>.</p>
+<p>Más detalles sobre los datos que tratamos en la <a href="{page.rel('privacidad/')}">política de privacidad y cookies</a>.</p>
 </section>
-<div class="cta-row center">{social_buttons(ctx)}</div>
 """
     return page
 
