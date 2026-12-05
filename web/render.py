@@ -57,8 +57,15 @@ class Ctx:
         return adsense_account(self.site)
 
     @property
+    def x_url(self) -> str | None:
+        """Perfil de X, solo si «x_activo» está encendido en site.json (apagado: X no aparece en ninguna parte)."""
+        if self.site.get("x_activo") is not True:
+            return None
+        return safe_social_url("x", self.site.get("x"))
+
+    @property
     def x_handle(self) -> str | None:
-        m = re.match(r"https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/?$", self.site.get("x") or "")
+        m = re.match(r"https://(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/?$", self.x_url or "")
         return "@" + m.group(1) if m else None
 
 
@@ -224,7 +231,7 @@ def discord_cta_sm(ctx: "Ctx") -> str:
 
 
 def x_button(ctx: "Ctx", cls: str = "") -> str:
-    url = safe_social_url("x", ctx.site.get("x"))
+    url = ctx.x_url
     if not url:
         return ""
     return (f'<a class="btn btn-ghost {cls}" href="{esc(url)}" rel="noopener" target="_blank" aria-label="Síguenos en X">'
@@ -233,8 +240,8 @@ def x_button(ctx: "Ctx", cls: str = "") -> str:
 
 def social_buttons(ctx: Ctx, cls: str = "") -> str:
     out = []
-    if safe_social_url("x", ctx.site.get("x")):
-        out.append(f'<a class="btn btn-ghost {cls}" href="{esc(ctx.site["x"])}" rel="noopener" target="_blank" aria-label="Síguenos en X">{ICON_X}<span>Síguenos en X</span></a>')
+    if ctx.x_url:
+        out.append(f'<a class="btn btn-ghost {cls}" href="{esc(ctx.x_url)}" rel="noopener" target="_blank" aria-label="Síguenos en X">{ICON_X}<span>Síguenos en X</span></a>')
     if safe_social_url("discord", ctx.site.get("discord")):
         out.append(f'<a class="btn btn-discord {cls}" href="{esc(ctx.site["discord"])}" rel="noopener" target="_blank" aria-label="Únete al Discord">{ICON_DISCORD}<span>Únete al Discord</span></a>')
     return "".join(out)
@@ -916,7 +923,7 @@ def page_home(ctx: Ctx, radar: dict, articles: list[Article], online_titulo: str
 </section>
 """
     page.body = body
-    same_as = [u for u in (ctx.site.get("x"), ctx.site.get("discord")) if u]
+    same_as = [u for u in (ctx.x_url, ctx.site.get("discord")) if u]
     page.jsonld = [
         {"@context": "https://schema.org", "@type": "WebSite", "name": ctx.site["nombre"],
          "url": ctx.base + "/", "inLanguage": "es", "description": ctx.site["descripcion"]},
@@ -1258,7 +1265,7 @@ def share_links(ctx: Ctx, url: str, title: str) -> str:
     q = urllib.parse.quote
     via = f"&via={q(ctx.x_handle[1:])}" if ctx.x_handle else ""
     links = [
-        ("X", f"https://twitter.com/intent/tweet?text={q(title)}&url={q(url)}{via}", ICON_X),
+        *([("X", f"https://twitter.com/intent/tweet?text={q(title)}&url={q(url)}{via}", ICON_X)] if ctx.x_url else []),
         ("WhatsApp", f"https://wa.me/?text={q(title + ' ' + url)}", ICON_WA),
         ("Telegram", f"https://t.me/share/url?url={q(url)}&text={q(title)}", ICON_TG),
     ]
@@ -1504,7 +1511,7 @@ def contacto_html(ctx: "Ctx") -> str:
     mail = (ctx.site.get("contacto_email") or "").strip()
     if mail:
         return f'escríbenos a <a href="mailto:{esc(mail)}">{esc(mail)}</a>'
-    return "escríbenos por X"
+    return "escríbenos por X" if ctx.x_url else "escríbenos por Discord"
 
 
 def page_privacy(ctx: "Ctx") -> Page:
@@ -1585,7 +1592,7 @@ protegida frente a ataques (art. 6.1.f RGPD).</p>
 votación) pueden tratarse fuera del Espacio Económico Europeo. Ambas están adheridas al <b>Marco de Privacidad de Datos UE-EE. UU.</b>,
 que la Comisión Europea reconoce con un nivel de protección equivalente al europeo (Decisión de Ejecución (UE) 2023/1795).</p>
 <h2>Enlaces externos</h2>
-<p>Las fuentes de las noticias y los botones de X, Discord, WhatsApp o Telegram llevan a otras webs con sus propias políticas de privacidad.
+<p>Las fuentes de las noticias y los botones de {"X, " if ctx.x_url else ""}Discord, WhatsApp o Telegram llevan a otras webs con sus propias políticas de privacidad.
 Al pulsar «Compartir» no enviamos nada: es tu navegador el que abre esa web.</p>
 <h2>Tus derechos</h2>
 <p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad contactando con nosotros,
