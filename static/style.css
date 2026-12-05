@@ -712,14 +712,25 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
 .hl-table td, .hl-table th { vertical-align: top; }
 
 /* cuenta «si lo anunciara…» */
-.calc-q { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: 700; }
+.calc-explain { margin: 0 0 16px; color: #d5d1e6; max-width: 70ch; }
+.calc-q { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 700; }
+.calc-q small { flex-basis: 100%; font-weight: 400; font-size: .8rem; color: var(--muted); }
 .calc-q input { font: inherit; font-size: 1rem; color: var(--text); background: var(--glass-2); border: 1px solid var(--line-2);
   border-radius: 12px; padding: 8px 12px; color-scheme: dark; }
 .calc-q input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.calc-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 10px; }
-.calc-out li { display: grid; gap: 2px; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
-.calc-out b { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.calc-out span { font-size: .86rem; color: var(--muted); }
+.calc-range { margin: 20px 0 12px; font-size: clamp(1.1rem, 2.2vw, 1.35rem); font-weight: 700; line-height: 1.4; }
+.calc-range b { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+.calc-out { display: grid; gap: 8px; margin: 0 0 12px; }
+.calc-out li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.calc-tag { font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); }
+.calc-how { font-size: .92rem; color: #d5d1e6; }
+.calc-how b { color: #fff; }
+.calc-date { font-size: 1.15rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .calc-out li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .calc-how { grid-column: 1 / -1; grid-row: 2; }
+}
 
 /* predicción de la comunidad */
 .pred-q { font-size: 1.1rem; font-weight: 700; margin: 0 0 12px; }
@@ -752,7 +763,6 @@ a.card.answer { display: grid; gap: 2px; padding: 14px 18px; border-radius: 16px
 
 @media (max-width: 760px) {
   .rh-lights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .calc-out { grid-template-columns: 1fr; }
   .timeline.grid-2 { grid-template-columns: 1fr; }
   .log li { grid-template-columns: 1fr; gap: 4px; }
   /* En móvil: nombre y datos en una línea, la barra debajo a todo el ancho */

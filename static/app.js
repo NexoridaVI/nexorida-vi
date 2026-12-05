@@ -93,11 +93,18 @@ document.addEventListener("DOMContentLoaded", function () {
     var pinta = function () {
       var p = (calcIn.value || "").split("-").map(Number);
       if (p.length !== 3 || p.some(isNaN)) return;
+      var fechas = [];
       $$("[data-lead]", calc).forEach(function (li) {
         var f = new Date(Date.UTC(p[0], p[1] - 1, p[2] + Number(li.getAttribute("data-lead"))));
-        var b = li.querySelector("b");
-        if (b && !isNaN(f)) b.textContent = f.getUTCDate() + " " + MES[f.getUTCMonth()] + " " + f.getUTCFullYear();
+        if (isNaN(f)) return;
+        var txt = f.getUTCDate() + " " + MES[f.getUTCMonth()] + " " + f.getUTCFullYear();
+        var b = li.querySelector(".calc-date");
+        if (b) b.textContent = txt;
+        fechas.push(txt);
       });
+      // La frase de arriba: del caso más rápido al más lento (la lista ya viene ordenada así).
+      var mn = calc.querySelector("[data-out=min]"), mx = calc.querySelector("[data-out=max]");
+      if (fechas.length && mn && mx) { mn.textContent = fechas[0]; mx.textContent = fechas[fechas.length - 1]; }
     };
     // Si la web se generó otro día, parte de hoy (en Madrid, como el resto del radar).
     if (calcIn.value < hoyMadrid) { calcIn.value = hoyMadrid; calcIn.min = hoyMadrid; }

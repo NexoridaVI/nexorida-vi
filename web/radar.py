@@ -434,22 +434,42 @@ def historial(radar: dict, prec: list[dict], hoy: date) -> str:
 
 def calculadora(radar: dict, prec: list[dict], hoy: date) -> str:
     por_nombre = {p["juego"]: p for p in prec}
-    casos = [por_nombre[n] for n in radar.get("cuenta_anuncio", []) if n in por_nombre]
+    casos = sorted((por_nombre[n] for n in radar.get("cuenta_anuncio", []) if n in por_nombre), key=lambda p: p["plazo"])
     if not casos or radar["estado"].get("anunciado"):
         return ""
+
+    def tiempo(n: int) -> str:
+        if n < 60:
+            return dias(n)
+        m = round(n / 30.44)
+        return f"{m} meses"
+
+    def etiqueta(i: int) -> str:
+        if len(casos) == 1:
+            return "Si tarda lo mismo"
+        return "Lo más rápido" if i == 0 else "Lo más lento" if i == len(casos) - 1 else "Término medio"
+
     lis = "".join(
-        f'<li data-lead="{p["plazo"]}"><b>{esc(fc(hoy + timedelta(days=p["plazo"])))}</b>'
-        f'<span>si tarda como {esc(p["corto"])} ({dias(p["plazo"])})</span></li>'
-        for p in casos
+        f'<li data-lead="{p["plazo"]}"><span class="calc-tag">{etiqueta(i)}</span>'
+        f'<span class="calc-how">Como {esc(p["corto"])}: salió en PC <b>{tiempo(p["plazo"])}</b> después de anunciarse</span>'
+        f'<b class="calc-date">{esc(fc(hoy + timedelta(days=p["plazo"])))}</b></li>'
+        for i, p in enumerate(casos)
     )
+    primero, ultimo = casos[0], casos[-1]
     return f"""<section id="cuenta">
-  {section_head("Haz la cuenta", "Si Rockstar lo anunciara…")}
+  {section_head("Haz la cuenta", "¿Cuándo saldría en PC si Rockstar lo anunciara hoy?")}
   <div class="card calc" data-calc>
-    <label class="calc-q" for="calc-date">Si Rockstar anunciara la versión de PC el
-      <input type="date" id="calc-date" value="{hoy.isoformat()}" min="{hoy.isoformat()}"></label>
-    <ul class="plain calc-out">{lis}</ul>
-    <p class="small muted">Suma a esa fecha lo que tardó cada juego del anuncio a la salida en PC. Es una cuenta para hacerse
-    una idea, no una predicción: Rockstar puede anunciar con fecha, sin fecha o con retrasos, como pasó con GTA V.</p>
+    <p class="calc-explain">Rockstar suele anunciar la versión de PC unos meses antes de lanzarla. Esta cuenta aplica lo que
+    tardaron sus últimos juegos <b>desde el anuncio hasta la salida en PC</b> a la fecha que elijas.</p>
+    <label class="calc-q" for="calc-date"><span>Día del anuncio</span>
+      <input type="date" id="calc-date" value="{hoy.isoformat()}" min="{hoy.isoformat()}">
+      <small>Por defecto, hoy. Cámbialo para probar otra fecha.</small></label>
+    <p class="calc-range" aria-live="polite">GTA VI llegaría a PC entre el
+      <b data-out="min">{esc(fc(hoy + timedelta(days=primero["plazo"])))}</b> y el
+      <b data-out="max">{esc(fc(hoy + timedelta(days=ultimo["plazo"])))}</b>.</p>
+    <ol class="plain calc-out">{lis}</ol>
+    <p class="small muted">Es una cuenta para hacerse una idea, no una predicción: Rockstar puede anunciar sin fecha o retrasar
+    la salida, como pasó con GTA V. Las fechas de cada juego están en la tabla del historial.</p>
   </div>
 </section>"""
 
