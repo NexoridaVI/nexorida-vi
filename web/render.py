@@ -1487,8 +1487,10 @@ Si eres titular de derechos y crees que algún contenido de esta web te afecta, 
 <ul>
 <li><b>Información y enlaces.</b> La información se ofrece con fines informativos y procuramos que sea exacta, pero puede cambiar sin
 aviso. Enlazamos a webs externas como fuente; no somos responsables de su contenido ni de sus políticas.</li>
-<li><b>Propiedad intelectual.</b> Los textos, el diseño y las portadas ilustradas de esta web son de NEXORIDA VI. Puedes citarlos
-con un enlace a la página original; para cualquier otro uso, pídenos permiso. Las marcas y contenidos de terceros son de sus propietarios.</li>
+<li><b>Propiedad intelectual.</b> Los textos y el diseño de esta web son de NEXORIDA VI. Puedes citarlos
+con un enlace a la página original; para cualquier otro uso, pídenos permiso. Las imágenes de GTA VI y GTA Online son de
+Rockstar Games: las usamos para ilustrar la información, siempre indicando su autoría, y no son nuestras. Las marcas y contenidos
+de terceros son de sus propietarios.</li>
 <li><b>Comunidad.</b> En las votaciones y en nuestro Discord se aplican las <a href="{page.rel('comunidad/')}#normas">normas de la comunidad</a>
 (respeto, nada de descargas, trampas ni datos personales) y no se permiten votos automatizados. Podemos retirar contenido o limitar el acceso
 a quien las incumpla.</li>
